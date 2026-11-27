@@ -2,7 +2,7 @@
 node_modules/
 
 # Local SQLite databases, WAL/SHM files and backups (contain real accounts)
-data/
+/data/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm

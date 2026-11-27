@@ -1,0 +1,920 @@
+{
+  "verified_at": "2026-11-13",
+  "venues": [
+    {
+      "key": "premier",
+      "name": "Премьер Зал Душанбе",
+      "type": "cinema",
+      "city": "Душанбе",
+      "address": "ул. Фирдавси, 8, ТСРЦ «Сиёма Молл», 2-й этаж",
+      "description": "Многозальный кинотеатр в торгово-развлекательном центре «Сиёма Молл».",
+      "hours": "Работа по расписанию сеансов. Часы кассы уточняйте по телефону.",
+      "phone": "+992 44 650 33 33",
+      "source": "https://tj.kinoafisha.info/dushanbe/cinema/8327723/"
+    },
+    {
+      "key": "navruz",
+      "name": "Кинотеатр «Навруз»",
+      "type": "cinema",
+      "city": "Душанбе",
+      "address": "проспект Исмоили Сомони, 14/2, комплекс «Кохи Навруз»",
+      "description": "Кинотеатр в комплексе «Кохи Навруз». Расписание публикуется в сервисе Echipta.",
+      "hours": "По расписанию сеансов; постоянный график кассы не подтверждён.",
+      "phone": "+992 37 235 00 25",
+      "source": "https://echipta.tj/"
+    },
+    {
+      "key": "ayni",
+      "name": "Театр оперы и балета им. С. Айни",
+      "type": "theatre",
+      "city": "Душанбе",
+      "address": "проспект Рудаки, 28а",
+      "description": "Государственный академический театр: опера, балет и симфонические концерты. Адрес указан по официальному сайту театра.",
+      "hours": "Часы кассы уточняйте по телефону. Начало представлений — по афише.",
+      "phone": "+992 37 221 62 91",
+      "source": "https://www.operabalet.tj/"
+    },
+    {
+      "key": "philharmonic",
+      "name": "Государственная филармония им. А. Джураева",
+      "type": "concert",
+      "city": "Душанбе",
+      "address": "ул. А. Сино, 42",
+      "description": "Государственная концертная площадка. Адрес и график приведены по карточке площадки Ticketon.",
+      "hours": "Пн–пт 09:00–18:00. Время концертов может выходить за пределы этого графика.",
+      "phone": "+992 37 236 45 44",
+      "source": "https://ticketon.tj/place/gosudarstvennaya-filarmoniya-imeni-akasharifa-dzhurajeva"
+    },
+    {
+      "key": "surush",
+      "name": "Концертный зал «Суруш Холл»",
+      "type": "concert",
+      "city": "Душанбе",
+      "address": "ул. Бохтар, 37/1",
+      "description": "Концертный зал «Кохи Суруш», ранее известный как «Вефа-центр».",
+      "hours": "Постоянный график не опубликован. Посещение — по расписанию мероприятий.",
+      "phone": "+992 94 228 77 77",
+      "source": "https://yandex.tj/maps/org/kokhi_surush/190475197766/"
+    },
+    {
+      "key": "javonon",
+      "name": "Кинотеатр «Джавонон»",
+      "type": "cinema",
+      "city": "Худжанд",
+      "address": "проспект Исмоили Сомони, 8, здание «Кохи Джавонон»",
+      "description": "Кинотеатр в Худжанде. Свежая посеансовая афиша в открытом справочнике не опубликована; перед визитом проверьте расписание у площадки.",
+      "hours": "Полный ежедневный график не подтверждён. Яндекс Карты указывают открытие в 08:00.",
+      "phone": "",
+      "source": "https://www.kinoafisha.info/russia/khujand/cinema/8331178/"
+    },
+    {
+      "key": "kamoli",
+      "name": "Театр им. Камоли Худжанди",
+      "type": "theatre",
+      "city": "Худжанд",
+      "address": "ул. Танбури, 9",
+      "description": "Государственный театр музыкальной комедии имени Камоли Худжанди. Театральная и концертная площадка города.",
+      "hours": "График работы не опубликован. Уточняйте часы кассы по телефону.",
+      "phone": "+992 92 764 53 31",
+      "source": "https://yandex.tj/maps/org/teatr_imeni_kamoli_khudzhandi/240362926884/"
+    },
+    {
+      "key": "kasri",
+      "name": "Дворец молодёжи «Касри Джавонон»",
+      "type": "concert",
+      "city": "Худжанд",
+      "address": "проспект Исмоили Сомони, 8",
+      "description": "Дворец молодёжи, где проходят концерты и гастрольные программы. Не путайте с одноимёнными площадками Душанбе.",
+      "hours": "По расписанию мероприятий. Постоянные часы кассы не подтверждены.",
+      "phone": "",
+      "source": "https://ticketon.tj/concerts/event/tckt2-elman-v-hudzhande"
+    }
+  ],
+  "events": [
+    {
+      "key": "dune",
+      "title": "Дюна: Часть первая",
+      "type": "cinema",
+      "duration": 155,
+      "age": "12+",
+      "poster": "orbit",
+      "description": "Научно-фантастическая экранизация романа Фрэнка Герберта. История Пола Атрейдеса и планеты Арракис.",
+      "source": "https://ticketon.tj/dushanbe/cinema",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "premier",
+          "date": "2026-11-13",
+          "time": "17:45",
+          "price": 30
+        }
+      ]
+    },
+    {
+      "key": "cat",
+      "title": "Кот в шляпе",
+      "type": "cinema",
+      "duration": 107,
+      "age": "6+",
+      "poster": "garden",
+      "description": "Анимационное приключение по мотивам книги Доктора Сьюза: необычный гость меняет день двух детей.",
+      "source": "https://ticketon.tj/dushanbe/cinema",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "premier",
+          "date": "2026-11-13",
+          "time": "10:10",
+          "price": 30
+        }
+      ]
+    },
+    {
+      "key": "ramayana",
+      "title": "Рамаяна: Восхождение легенды",
+      "type": "cinema",
+      "duration": 168,
+      "age": "16+",
+      "poster": "jazz",
+      "description": "Индийский приключенческий фильм по мотивам древнего эпоса о Раме, Сите и испытаниях героев.",
+      "source": "https://ticketon.tj/dushanbe/cinema",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "premier",
+          "date": "2026-11-13",
+          "time": "12:15",
+          "price": 30
+        }
+      ]
+    },
+    {
+      "key": "eclipse",
+      "title": "Сумерки. Сага. Затмение",
+      "type": "cinema",
+      "duration": 124,
+      "age": "18+",
+      "poster": "city",
+      "description": "Возвращение на большой экран третьей части саги: Белла оказывается перед непростым выбором.",
+      "source": "https://ticketon.tj/dushanbe/cinema",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "premier",
+          "date": "2026-11-13",
+          "time": "13:20",
+          "price": 30
+        }
+      ]
+    },
+    {
+      "key": "psycho",
+      "title": "Психопатка",
+      "type": "cinema",
+      "duration": 102,
+      "age": "18+",
+      "poster": "hamlet",
+      "description": "Готический триллер о новой гувернантке, с появлением которой спокойствие поместья заканчивается.",
+      "source": "https://ticketon.tj/dushanbe/cinema",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "premier",
+          "date": "2026-11-13",
+          "time": "16:05",
+          "price": 30
+        }
+      ]
+    },
+    {
+      "key": "wicker",
+      "title": "Плетёный муж",
+      "type": "cinema",
+      "duration": 105,
+      "age": "18+",
+      "poster": "piano",
+      "description": "Сказочная история об одинокой женщине, заказавшей мастеру необычного спутника жизни.",
+      "source": "https://ticketon.tj/dushanbe/cinema",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "premier",
+          "date": "2026-11-13",
+          "time": "20:40",
+          "price": 30
+        }
+      ]
+    },
+    {
+      "key": "yulduz",
+      "title": "Юлдуз Усмонова",
+      "type": "concert",
+      "duration": 90,
+      "age": "0+",
+      "poster": "hamlet",
+      "description": "Сольная программа певицы Юлдуз Усмоновой в Государственной филармонии Душанбе.",
+      "source": "https://ticketon.tj/concerts/event/tckt2-yulduz-usmonova-v-dushanbe-2026",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "philharmonic",
+          "date": "2026-11-13",
+          "time": "18:00",
+          "price": 440
+        }
+      ]
+    },
+    {
+      "key": "elman",
+      "title": "ELMAN",
+      "type": "concert",
+      "duration": 120,
+      "age": "0+",
+      "poster": "orbit",
+      "description": "Концертная программа ELMAN. В афише опубликованы выступления в Худжанде и Душанбе.",
+      "source": "https://ticketon.tj/concerts/event/tckt2-elman-v-hudzhande",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "kasri",
+          "date": "2026-11-28",
+          "time": "17:00",
+          "price": 250
+        },
+        {
+          "venue": "philharmonic",
+          "date": "2026-11-29",
+          "time": "17:00",
+          "price": 300,
+          "source": "https://ticketon.tj/place/gosudarstvennaya-filarmoniya-imeni-akasharifa-dzhurajeva"
+        }
+      ]
+    },
+    {
+      "key": "anna",
+      "title": "Анна Егоян — «Любовь сквозь время»",
+      "type": "concert",
+      "duration": 90,
+      "age": "0+",
+      "poster": "piano",
+      "description": "Поэтический вечер Анны Егоян. Программа о чувствах и воспоминаниях в исполнении автора.",
+      "source": "https://ticketon.tj/concerts/event/tckt2-anna-egoyan-v-dushanbe-lyubov-skvoz-vremya",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "surush",
+          "date": "2026-12-07",
+          "time": "19:00",
+          "price": 200
+        }
+      ]
+    },
+    {
+      "key": "dreams",
+      "title": "Мечты, меняющие мир",
+      "type": "theatre",
+      "duration": 120,
+      "age": "0+",
+      "poster": "garden",
+      "description": "Семейный шоу-спектакль с научными опытами и сценическими эффектами.",
+      "source": "https://ticketon.tj/children/event/tckt2-semeynyy-shou-spektakl-mechty-menyayuschie-mir-v-dushanbe",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "philharmonic",
+          "date": "2026-11-22",
+          "time": "11:00",
+          "price": 130
+        },
+        {
+          "venue": "philharmonic",
+          "date": "2026-11-22",
+          "time": "15:00",
+          "price": 130
+        },
+        {
+          "venue": "philharmonic",
+          "date": "2026-11-28",
+          "time": "11:00",
+          "price": 130
+        },
+        {
+          "venue": "philharmonic",
+          "date": "2026-11-28",
+          "time": "15:00",
+          "price": 130
+        }
+      ]
+    },
+    {
+      "key": "damir",
+      "title": "К 85-летию Дамира Дустмухаммедова",
+      "type": "concert",
+      "duration": 90,
+      "age": "0+",
+      "poster": "jazz",
+      "description": "Вокально-симфоническая программа памяти таджикского композитора. Источник указывает билеты 30–50 сомони и продажу в кассе театра.",
+      "source": "https://anons.tj/event/vokalno-simfonicheskiy-kontsert-k-85-letiyu-damira-dustmukhammedova-03b8edb7",
+      "duration_estimated": true,
+      "age_unconfirmed": true,
+      "shows": [
+        {
+          "venue": "ayni",
+          "date": "2026-11-20",
+          "time": "18:00",
+          "price": 30
+        }
+      ]
+    },
+    {
+      "key": "arguvon",
+      "title": "Концерт ансамбля «Аргувон»",
+      "type": "concert",
+      "duration": 90,
+      "age": "0+",
+      "poster": "city",
+      "description": "Выступление ансамбля «Аргувон» в Государственной филармонии.",
+      "source": "https://ticketon.tj/place/gosudarstvennaya-filarmoniya-imeni-akasharifa-dzhurajeva",
+      "duration_estimated": true,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "philharmonic",
+          "date": "2026-11-16",
+          "time": "17:30",
+          "price": 50
+        }
+      ]
+    },
+    {
+      "key": "demo-khujand-dune",
+      "title": "Дюна: Часть первая",
+      "type": "cinema",
+      "duration": 155,
+      "age": "12+",
+      "poster": "orbit",
+      "description": "Научно-фантастическая экранизация романа Фрэнка Герберта. История Пола Атрейдеса и планеты Арракис. Демонстрационные сеансы в Худжанде: расписание и цены придуманы для учебной афиши.",
+      "source": "",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "javonon",
+          "date": "2026-11-13",
+          "time": "10:00",
+          "price": 35,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-14",
+          "time": "10:00",
+          "price": 35,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-15",
+          "time": "10:00",
+          "price": 35,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-16",
+          "time": "10:00",
+          "price": 35,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-17",
+          "time": "10:00",
+          "price": 35,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-18",
+          "time": "10:00",
+          "price": 35,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-19",
+          "time": "10:00",
+          "price": 35,
+          "hall": 1
+        }
+      ],
+      "demo": true
+    },
+    {
+      "key": "demo-khujand-cat",
+      "title": "Кот в шляпе",
+      "type": "cinema",
+      "duration": 107,
+      "age": "6+",
+      "poster": "garden",
+      "description": "Анимационное приключение по мотивам книги Доктора Сьюза: необычный гость меняет день двух детей. Демонстрационные сеансы в Худжанде: расписание и цены придуманы для учебной афиши.",
+      "source": "",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "javonon",
+          "date": "2026-11-13",
+          "time": "13:00",
+          "price": 40,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-14",
+          "time": "13:00",
+          "price": 40,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-15",
+          "time": "13:00",
+          "price": 40,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-16",
+          "time": "13:00",
+          "price": 40,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-17",
+          "time": "13:00",
+          "price": 40,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-18",
+          "time": "13:00",
+          "price": 40,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-19",
+          "time": "13:00",
+          "price": 40,
+          "hall": 1
+        }
+      ],
+      "demo": true
+    },
+    {
+      "key": "demo-khujand-ramayana",
+      "title": "Рамаяна: Восхождение легенды",
+      "type": "cinema",
+      "duration": 168,
+      "age": "16+",
+      "poster": "jazz",
+      "description": "Индийский приключенческий фильм по мотивам древнего эпоса о Раме, Сите и испытаниях героев. Демонстрационные сеансы в Худжанде: расписание и цены придуманы для учебной афиши.",
+      "source": "",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "javonon",
+          "date": "2026-11-13",
+          "time": "16:00",
+          "price": 45,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-14",
+          "time": "16:00",
+          "price": 45,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-15",
+          "time": "16:00",
+          "price": 45,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-16",
+          "time": "16:00",
+          "price": 45,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-17",
+          "time": "16:00",
+          "price": 45,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-18",
+          "time": "16:00",
+          "price": 45,
+          "hall": 1
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-19",
+          "time": "16:00",
+          "price": 45,
+          "hall": 1
+        }
+      ],
+      "demo": true
+    },
+    {
+      "key": "demo-khujand-eclipse",
+      "title": "Сумерки. Сага. Затмение",
+      "type": "cinema",
+      "duration": 124,
+      "age": "18+",
+      "poster": "city",
+      "description": "Возвращение на большой экран третьей части саги: Белла оказывается перед непростым выбором. Демонстрационные сеансы в Худжанде: расписание и цены придуманы для учебной афиши.",
+      "source": "",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "javonon",
+          "date": "2026-11-13",
+          "time": "10:00",
+          "price": 35,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-14",
+          "time": "10:00",
+          "price": 35,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-15",
+          "time": "10:00",
+          "price": 35,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-16",
+          "time": "10:00",
+          "price": 35,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-17",
+          "time": "10:00",
+          "price": 35,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-18",
+          "time": "10:00",
+          "price": 35,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-19",
+          "time": "10:00",
+          "price": 35,
+          "hall": 2
+        }
+      ],
+      "demo": true
+    },
+    {
+      "key": "demo-khujand-psycho",
+      "title": "Психопатка",
+      "type": "cinema",
+      "duration": 102,
+      "age": "18+",
+      "poster": "hamlet",
+      "description": "Готический триллер о новой гувернантке, с появлением которой спокойствие поместья заканчивается. Демонстрационные сеансы в Худжанде: расписание и цены придуманы для учебной афиши.",
+      "source": "",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "javonon",
+          "date": "2026-11-13",
+          "time": "13:00",
+          "price": 40,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-14",
+          "time": "13:00",
+          "price": 40,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-15",
+          "time": "13:00",
+          "price": 40,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-16",
+          "time": "13:00",
+          "price": 40,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-17",
+          "time": "13:00",
+          "price": 40,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-18",
+          "time": "13:00",
+          "price": 40,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-19",
+          "time": "13:00",
+          "price": 40,
+          "hall": 2
+        }
+      ],
+      "demo": true
+    },
+    {
+      "key": "demo-khujand-wicker",
+      "title": "Плетёный муж",
+      "type": "cinema",
+      "duration": 105,
+      "age": "18+",
+      "poster": "piano",
+      "description": "Сказочная история об одинокой женщине, заказавшей мастеру необычного спутника жизни. Демонстрационные сеансы в Худжанде: расписание и цены придуманы для учебной афиши.",
+      "source": "",
+      "duration_estimated": false,
+      "age_unconfirmed": false,
+      "shows": [
+        {
+          "venue": "javonon",
+          "date": "2026-11-13",
+          "time": "16:00",
+          "price": 45,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-14",
+          "time": "16:00",
+          "price": 45,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-15",
+          "time": "16:00",
+          "price": 45,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-16",
+          "time": "16:00",
+          "price": 45,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-17",
+          "time": "16:00",
+          "price": 45,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-18",
+          "time": "16:00",
+          "price": 45,
+          "hall": 2
+        },
+        {
+          "venue": "javonon",
+          "date": "2026-11-19",
+          "time": "16:00",
+          "price": 45,
+          "hall": 2
+        }
+      ],
+      "demo": true
+    },
+    {
+      "key": "demo-khujand-stage-0",
+      "title": "Шабнами Сурайё — вечер любимых песен",
+      "type": "concert",
+      "description": "Вымышленное мероприятие для демонстрации афиши Худжанда. Участие артистов, дата и цена не являются реальным анонсом.",
+      "duration": 100,
+      "age": "6+",
+      "poster": "hamlet",
+      "source": "",
+      "demo": true,
+      "shows": [
+        {
+          "venue": "kasri",
+          "date": "2026-11-20",
+          "time": "19:00",
+          "price": 150,
+          "hall": 2
+        }
+      ]
+    },
+    {
+      "key": "demo-khujand-stage-1",
+      "title": "Фарзонаи Хуршед — живая музыка",
+      "type": "concert",
+      "description": "Вымышленное мероприятие для демонстрации афиши Худжанда. Участие артистов, дата и цена не являются реальным анонсом.",
+      "duration": 90,
+      "age": "6+",
+      "poster": "garden",
+      "source": "",
+      "demo": true,
+      "shows": [
+        {
+          "venue": "kasri",
+          "date": "2026-11-21",
+          "time": "18:00",
+          "price": 120,
+          "hall": 2
+        }
+      ]
+    },
+    {
+      "key": "demo-khujand-stage-2",
+      "title": "Группа «Садо» — акустический вечер",
+      "type": "concert",
+      "description": "Вымышленное мероприятие для демонстрации афиши Худжанда. Участие артистов, дата и цена не являются реальным анонсом.",
+      "duration": 90,
+      "age": "6+",
+      "poster": "jazz",
+      "source": "",
+      "demo": true,
+      "shows": [
+        {
+          "venue": "kasri",
+          "date": "2026-11-25",
+          "time": "19:00",
+          "price": 80,
+          "hall": 2
+        }
+      ]
+    },
+    {
+      "key": "demo-khujand-stage-3",
+      "title": "Джаз у Сырдарьи",
+      "type": "concert",
+      "description": "Вымышленное мероприятие для демонстрации афиши Худжанда. Участие артистов, дата и цена не являются реальным анонсом.",
+      "duration": 100,
+      "age": "6+",
+      "poster": "piano",
+      "source": "",
+      "demo": true,
+      "shows": [
+        {
+          "venue": "kasri",
+          "date": "2026-11-27",
+          "time": "19:00",
+          "price": 90,
+          "hall": 2
+        }
+      ]
+    },
+    {
+      "key": "demo-khujand-stage-4",
+      "title": "Вечер комедии: неожиданный гость",
+      "type": "theatre",
+      "description": "Вымышленное мероприятие для демонстрации афиши Худжанда. Участие артистов, дата и цена не являются реальным анонсом.",
+      "duration": 90,
+      "age": "6+",
+      "poster": "hamlet",
+      "source": "",
+      "demo": true,
+      "shows": [
+        {
+          "venue": "kamoli",
+          "date": "2026-11-18",
+          "time": "18:00",
+          "price": 40
+        }
+      ]
+    },
+    {
+      "key": "demo-khujand-stage-5",
+      "title": "Маленький принц — семейный спектакль",
+      "type": "theatre",
+      "description": "Вымышленное мероприятие для демонстрации афиши Худжанда. Участие артистов, дата и цена не являются реальным анонсом.",
+      "duration": 70,
+      "age": "6+",
+      "poster": "garden",
+      "source": "",
+      "demo": true,
+      "shows": [
+        {
+          "venue": "kamoli",
+          "date": "2026-11-22",
+          "time": "12:00",
+          "price": 30
+        }
+      ]
+    },
+    {
+      "key": "demo-khujand-night",
+      "title": "Ночь саундтреков",
+      "type": "concert",
+      "description": "Вымышленное мероприятие для демонстрации афиши Худжанда. Расписание, программа и цена придуманы.",
+      "duration": 90,
+      "age": "12+",
+      "poster": "piano",
+      "source": "",
+      "demo": true,
+      "shows": [
+        {
+          "venue": "kasri",
+          "date": "2026-11-24",
+          "time": "19:00",
+          "price": 90,
+          "hall": 2
+        }
+      ]
+    },
+    {
+      "key": "demo-khujand-poetry",
+      "title": "Поэзия при свечах",
+      "type": "theatre",
+      "description": "Вымышленное мероприятие для демонстрации афиши Худжанда. Расписание, программа и цена придуманы.",
+      "duration": 90,
+      "age": "12+",
+      "poster": "garden",
+      "source": "",
+      "demo": true,
+      "shows": [
+        {
+          "venue": "kamoli",
+          "date": "2026-11-26",
+          "time": "18:00",
+          "price": 60
+        }
+      ]
+    },
+    {
+      "key": "demo-khujand-improv",
+      "title": "Импровизация: истории города",
+      "type": "theatre",
+      "description": "Вымышленное мероприятие для демонстрации афиши Худжанда. Расписание, программа и цена придуманы.",
+      "duration": 90,
+      "age": "12+",
+      "poster": "hamlet",
+      "source": "",
+      "demo": true,
+      "shows": [
+        {
+          "venue": "kamoli",
+          "date": "2026-11-29",
+          "time": "18:00",
+          "price": 50
+        }
+      ]
+    }
+  ]
+}
