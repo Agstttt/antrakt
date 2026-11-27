@@ -44,14 +44,17 @@ try {
 function cityQuery() {
   return selectedCity ? '?city=' + encodeURIComponent(selectedCity) : '';
 }
+// Genitive forms for headings like «События Худжанда».
+const cityGenitive = { Худжанд: 'Худжанда', Душанбе: 'Душанбе' };
 function sourceInfo(record) {
-  if (record.demo) return '<p class="source-note">Демо-афиша · Дата, цена и участие артистов вымышлены.</p>';
+  // Demo records are explained once by referenceNotice().
+  if (record.demo) return '';
   if (!record.source_url) return '';
   return `<p class="source-note">Данные проверены ${esc(record.verified_at)} · <a href="${esc(record.source_url)}" target="_blank" rel="noopener noreferrer">Проверить у источника ↗</a></p>`;
 }
 function referenceNotice(record) {
   if (record.demo)
-    return '<div class="reference-notice">Демонстрационное расписание для Худжанда. Это учебный пример, а не реальный анонс площадки.</div>';
+    return '<div class="reference-notice">Демо-афиша Худжанда: дата, цена и участники вымышлены. Это учебный пример, а не реальный анонс площадки.</div>';
   return record.reference
     ? '<div class="reference-notice">Расписание и цена «от» взяты из афиши. Бронирование в «Антракте» учебное: схема и занятость мест не связаны с кассой площадки. Перед посещением подтвердите билет у организатора.</div>'
     : '';
@@ -163,6 +166,13 @@ const localDay = value => new Date(Date.parse(value) + TZ_OFFSET_MS).toISOString
 function steps(current) {
   return `<ol class="booking-steps" aria-label="Шаги бронирования">${['Сеанс', 'Места', 'Подтверждение'].map((name, i) => `<li class="${i + 1 === current ? 'current' : i + 1 < current ? 'done' : ''}" ${i + 1 === current ? 'aria-current="step"' : ''}><span>${i + 1 < current ? '✓' : i + 1}</span>${name}</li>`).join('')}</ol>`;
 }
+function plural(n, one, few, many) {
+  const mod10 = n % 10,
+    mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
+}
 function pageHead(title, description = '') {
   return `<div class="page-heading"><h1>${esc(title)}</h1>${description ? `<p class="muted">${esc(description)}</p>` : ''}</div>`;
 }
@@ -183,7 +193,7 @@ const icon = name =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{ search: '<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>', cinema: '<rect x="3" y="6" width="18" height="15" rx="2"/><path d="M3 11h18M7 6l3-4m3 4 3-4m3 4 2-3"/>', theatre: '<path d="M3 4h12v7c0 6-12 6-12 0zM9 17c4 7 12 3 12-3V7h-3M6 8h1m4 0h1M6 12q3 3 6 0"/>', concert: '<path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="3"/><ellipse cx="17" cy="16" rx="3" ry="3"/>', all: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>', calendar: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 11h16m-11 4h2"/>', pin: '<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/>' }[name] || ''}</svg>`;
 function cards(events) {
   return events.length
-    ? `<div class="cards">${events.map(e => `<a class="card" href="${contextURL('/event/' + e.id)}"><div class="poster"><div class="event-cover cover-${esc(e.poster)}"><span>${typeNames[e.type]}${e.demo ? ' · Демо' : ''}</span><strong>${esc(e.title)}</strong><small>АНТРАКТ / АФИША</small></div><span class="age-badge">${e.age_unconfirmed ? 'Афиша' : esc(e.age)}</span></div><div class="card-content"><h3>${esc(e.title)}</h3><div class="card-tags"><span>${typeNames[e.type]}</span><span>${e.duration_estimated ? 'Время уточняется' : e.duration + ' мин'}</span></div><p class="card-line">${icon('calendar')}${dateTime(e.next_show)}</p><div class="card-footer"><span>от <strong>${money(e.min_price)}</strong></span><span class="ticket-button">Билеты ↗</span></div></div></a>`).join('')}</div>`
+    ? `<div class="cards">${events.map(e => `<a class="card" href="${contextURL('/event/' + e.id)}"><div class="poster"><div class="event-cover card-cover cover-${esc(e.poster)}"><span>${typeNames[e.type]}${e.demo ? ' · Демо' : ''}</span><i class="cover-icon">${icon(e.type)}</i><small>${e.show_count} ${plural(e.show_count, 'сеанс', 'сеанса', 'сеансов')}${e.cities ? ' · ' + esc(e.cities.split(',').join(', ')) : ''}</small></div><span class="age-badge">${e.age_unconfirmed ? 'Афиша' : esc(e.age)}</span></div><div class="card-content"><h3>${esc(e.title)}</h3><div class="card-tags"><span>${typeNames[e.type]}</span><span>${e.duration_estimated ? 'Время уточняется' : e.duration + ' мин'}</span></div><p class="card-line">${icon('calendar')}${dateTime(e.next_show)}</p><div class="card-footer"><span>от <strong>${money(e.min_price)}</strong></span><span class="ticket-button">Билеты →</span></div></div></a>`).join('')}</div>`
     : empty('По вашему запросу ничего не найдено. Попробуйте другую дату или сбросьте фильтры.');
 }
 function venueTiles() {
@@ -191,7 +201,7 @@ function venueTiles() {
     .filter(v => !selectedCity || v.city === selectedCity)
     .map(
       v =>
-        `<a class="venue-tile" href="#/venue/${v.id}"><div class="venue-cover ${v.type}"><strong>${typeNames[v.type]}</strong><span>${esc(v.city)}</span></div><div><strong>${esc(v.name)}</strong><span>↗</span></div></a>`,
+        `<a class="venue-tile" href="#/venue/${v.id}"><div class="venue-cover ${v.type}"><strong>${typeNames[v.type]}</strong><span>${esc(v.city)}</span></div><div><strong>${esc(v.name)}</strong><span aria-hidden="true">→</span></div></a>`,
     )
     .join('')}</div>`;
 }
@@ -217,7 +227,7 @@ function dateRibbon(params, base = '/afisha') {
     })
     .join(
       '',
-    )}</div><form class="exact-date"><label>Другая дата<input name="date" type="date" value="${esc(selected)}" aria-label="Точная дата" required></label><button class="secondary">Выбрать дату</button></form></section>`;
+    )}</div><form class="exact-date"><label>Другая дата<input name="date" type="date" value="${esc(selected)}" aria-label="Точная дата" required></label></form></section>`;
 }
 function activeFilters(params) {
   const labels = { q: 'Поиск', type: 'Формат', venue: 'Площадка', date: 'Дата' };
@@ -262,15 +272,22 @@ async function landing(token) {
   const more = events.filter(e => !recommendations.some(r => r.id === e.id));
   const today = localDay(new Date().toISOString());
   const citySuffix = selectedCity ? '&city=' + encodeURIComponent(selectedCity) : '';
-  main.innerHTML = `<section class="landing-hero"><div class="landing-feature"><span class="feature-label">АНТРАКТ РЕКОМЕНДУЕТ · ГЛАВНОЕ В ГОРОДЕ${selectedCity ? ' · ' + esc(selectedCity) : ''}</span><h1>${featured ? esc(featured.title) : 'Ваш следующий хороший вечер'}</h1><p>${featured ? esc(featured.description.trim().slice(0, 200)) : 'Кино, театр и живая музыка. Найдите событие, которое запомнится.'}</p>${featured ? `<div class="feature-tags"><span>${typeNames[featured.type]}</span><span>${featured.age_unconfirmed ? 'Возраст уточняется' : esc(featured.age)}</span><span>${featured.duration_estimated ? 'Длительность уточняется' : featured.duration + ' минут'}</span></div>` : ''}<div class="actions"><a class="button" href="${featured ? '#/event/' + featured.id : '#/afisha'}">${featured ? 'Выбрать сеанс →' : 'Открыть афишу →'}</a><a class="button secondary" href="#/afisha">Вся афиша</a></div></div><aside class="feature-ticket"><span class="ticket-kicker">ВАШ ПОВОД ВЫЙТИ В СВЕТ</span><div class="feature-ticket-main"><span>${show ? 'Ближайший сеанс' : 'Культура рядом'}</span><strong>${show ? dateShort(show.starts_at) : 'Антракт'}</strong><b>${show ? new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Dushanbe', hour: '2-digit', minute: '2-digit' }).format(new Date(show.starts_at)) : 'Кино · Театр · Концерты'}</b></div><div class="feature-ticket-bottom"><span>${show ? esc(show.venue_name) + ' · ' + esc(show.city) : 'Ваш город. Ваши впечатления.'}</span><strong>${featured ? 'от ' + money(featured.min_price) : 'Найдите своё событие'}</strong><small>Справочная афиша · Учебная бронь</small></div></aside></section><section class="landing-section"><div class="section-heading"><div><h2>Какой у вас план?</h2><p class="muted">Несколько идей, с которых можно начать.</p></div></div><div class="discovery-grid"><a class="discovery-card" href="#/afisha?date=${today}${citySuffix}"><span>01 / СПОНТАННЫЙ ВЕЧЕР</span><h3>Куда пойти сегодня</h3><p>События на сегодня — выберите то, что по настроению.</p><b>Посмотреть события →</b></a><a class="discovery-card" href="#/afisha?sort=price${citySuffix}"><span>02 / ПРИЯТНАЯ ЦЕНА</span><h3>Впечатления по карману</h3><p>Начните с самых доступных билетов в афише.</p><b>Сначала дешевле →</b></a><a class="discovery-card" href="#/afisha?type=theatre${citySuffix}"><span>03 / ВСТРЕЧА СО СЦЕНОЙ</span><h3>Вечер в театре</h3><p>Истории, которые можно пережить вместе.</p><b>Выбрать спектакль →</b></a></div></section><section class="landing-section recommended"><div class="section-heading"><div><h2>Советуем присмотреться</h2><p class="muted">События ${selectedCity ? esc(selectedCity) : 'двух городов'}, к которым стоит присмотреться.</p></div><a class="text-link" href="#/afisha">Вся афиша →</a></div>${recommendations.length ? cards(recommendations) : empty('Новые события скоро появятся в афише.')}</section>${more.length ? `<section class="landing-section"><div class="section-heading"><h2>Ещё в афише</h2><a class="text-link" href="#/afisha">Выбрать дату →</a></div>${cards(more)}</section>` : ''}<section class="landing-section"><div class="section-heading"><div><h2>Знакомые места, новые впечатления</h2><p class="muted">Посмотрите расписание любимой площадки.</p></div><a class="text-link" href="#/venues">Все площадки →</a></div>${venues.length ? venueTiles() : empty('Площадки пока не добавлены.')}</section><section class="landing-guide"><div><h2>Всё начинается с одного места</h2><p class="muted">Забронируйте билеты за несколько простых шагов.</p></div><ol><li><span>1</span><div><strong>Найдите событие</strong><small>Выберите день, формат и площадку.</small></div></li><li><span>2</span><div><strong>Выберите места</strong><small>На схеме зала или списком.</small></div></li><li><span>3</span><div><strong>Сохраните бронь</strong><small>Все детали — в разделе «Мои брони».</small></div></li></ol><a class="button secondary" href="#/afisha">Перейти к поиску →</a></section>`;
+  main.innerHTML = `<section class="landing-hero"><div class="landing-feature"><span class="feature-label">АНТРАКТ РЕКОМЕНДУЕТ${selectedCity ? ' · ' + esc(selectedCity.toLocaleUpperCase('ru')) : ''}</span><h1>${featured ? esc(featured.title) : 'Ваш следующий хороший вечер'}</h1><p>${featured ? esc(featured.description.trim().slice(0, 200)) : 'Кино, театр и живая музыка. Найдите событие, которое запомнится.'}</p>${featured ? `<div class="feature-tags"><span>${typeNames[featured.type]}</span><span>${featured.age_unconfirmed ? 'Возраст уточняется' : esc(featured.age)}</span><span>${featured.duration_estimated ? 'Длительность уточняется' : featured.duration + ' минут'}</span></div>` : ''}<div class="actions"><a class="button" href="${featured ? '#/event/' + featured.id : '#/afisha'}">${featured ? 'Выбрать сеанс →' : 'Открыть афишу →'}</a><a class="button secondary" href="#/afisha">Вся афиша</a></div></div><aside class="feature-ticket"><span class="ticket-kicker">ВАШ ПОВОД ВЫЙТИ В СВЕТ</span><div class="feature-ticket-main"><span>${show ? 'Ближайший сеанс' : 'Культура рядом'}</span><strong>${show ? dateShort(show.starts_at) : 'Антракт'}</strong><b>${show ? new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Dushanbe', hour: '2-digit', minute: '2-digit' }).format(new Date(show.starts_at)) : 'Кино · Театр · Концерты'}</b></div><div class="feature-ticket-bottom"><span>${show ? esc(show.venue_name) + ' · ' + esc(show.city) : 'Ваш город. Ваши впечатления.'}</span><strong>${featured ? 'от ' + money(featured.min_price) : 'Найдите своё событие'}</strong><small>Справочная афиша · Учебная бронь</small></div></aside></section><section class="landing-section"><div class="section-heading"><div><h2>Какой у вас план?</h2><p class="muted">Несколько идей, с которых можно начать.</p></div></div><div class="discovery-grid"><a class="discovery-card" href="#/afisha?date=${today}${citySuffix}"><span>01 / СПОНТАННЫЙ ВЕЧЕР</span><h3>Куда пойти сегодня</h3><p>События на сегодня — выберите то, что по настроению.</p><b>Посмотреть события →</b></a><a class="discovery-card" href="#/afisha?sort=price${citySuffix}"><span>02 / ПРИЯТНАЯ ЦЕНА</span><h3>Впечатления по карману</h3><p>Начните с самых доступных билетов в афише.</p><b>Сначала дешевле →</b></a><a class="discovery-card" href="#/afisha?type=theatre${citySuffix}"><span>03 / ВСТРЕЧА СО СЦЕНОЙ</span><h3>Вечер в театре</h3><p>Истории, которые можно пережить вместе.</p><b>Выбрать спектакль →</b></a></div></section><section class="landing-section recommended"><div class="section-heading"><div><h2>Советуем присмотреться</h2><p class="muted">Кино, спектакли и концерты ${selectedCity ? esc(cityGenitive[selectedCity] || selectedCity) : 'Душанбе и Худжанда'} на ближайшие дни.</p></div><a class="text-link" href="#/afisha">Вся афиша →</a></div>${recommendations.length ? cards(recommendations) : empty('Новые события скоро появятся в афише.')}</section>${more.length ? `<section class="landing-section"><div class="section-heading"><h2>Ещё в афише</h2><a class="text-link" href="#/afisha">Выбрать дату →</a></div>${cards(more)}</section>` : ''}<section class="landing-section"><div class="section-heading"><div><h2>Знакомые места, новые впечатления</h2><p class="muted">Посмотрите расписание любимой площадки.</p></div><a class="text-link" href="#/venues">Все площадки →</a></div>${venues.length ? venueTiles() : empty('Площадки пока не добавлены.')}</section><section class="landing-guide"><div><h2>Всё начинается с одного места</h2><p class="muted">Забронируйте билеты за несколько простых шагов.</p></div><ol><li><span>1</span><div><strong>Найдите событие</strong><small>Выберите день, формат и площадку.</small></div></li><li><span>2</span><div><strong>Выберите места</strong><small>На схеме зала или списком.</small></div></li><li><span>3</span><div><strong>Сохраните бронь</strong><small>Все детали — в разделе «Мои брони».</small></div></li></ol><a class="button secondary" href="#/afisha">Перейти к поиску →</a></section>`;
 }
+// Number of search/venue/sort filters, shown on the phone «Фильтры» button.
+function filtersLabel(params) {
+  const n =
+    ['q', 'venue'].filter(k => params.get(k)).length + (params.get('sort') && params.get('sort') !== 'date' ? 1 : 0);
+  return `Поиск и фильтры${n ? ` · ${n}` : ''}`;
+}
+let syncingFilters = false;
 async function browse(params, token, partial = false) {
   const events = await api('/events?' + params);
   if (token !== renderId) return;
   const sort = params.get('sort') || 'date';
   if (sort === 'price') events.sort((a, b) => a.min_price - b.min_price);
   if (sort === 'title') events.sort((a, b) => a.title.localeCompare(b.title, 'ru'));
-  const markup = `${pageHead('Афиша', params.get('city') && params.get('city') !== 'all' ? 'События города ' + params.get('city') + '. Выберите день и формат.' : 'Кино, театр и концерты в Душанбе и Худжанде.')}<nav class="category-grid" aria-label="Категории событий">${[
+  const markup = `${pageHead('Афиша', params.get('city') && params.get('city') !== 'all' ? 'События ' + (cityGenitive[params.get('city')] || params.get('city')) + '. Выберите день и формат.' : 'Кино, театр и концерты в Душанбе и Худжанде.')}<nav class="category-grid" aria-label="Категории событий">${[
     ['', 'Все события', 'all'],
     ['cinema', 'Кино', 'cinema'],
     ['theatre', 'Театр', 'theatre'],
@@ -284,7 +301,7 @@ async function browse(params, token, partial = false) {
     })
     .join(
       '',
-    )}</nav>${dateRibbon(params)}<section aria-labelledby="afisha"><form class="browse-filters" id="filters"><label class="search-field">Поиск по названию<input name="q" type="search" placeholder="Фильм, спектакль или концерт" maxlength="200" value="${esc(params.get('q') || '')}"></label><label>Город<select name="city">${[
+    )}</nav>${dateRibbon(params)}<section aria-labelledby="afisha"><button type="button" class="secondary filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters">${filtersLabel(params)}</button><form class="browse-filters" id="filters" data-city="${esc(params.get('city') || 'all')}"><label class="search-field">Поиск по названию<input name="q" type="search" placeholder="Фильм, спектакль или концерт" maxlength="200" value="${esc(params.get('q') || '')}"></label><label>Город<select name="city">${[
     ['all', 'Все города'],
     ['Худжанд', 'Худжанд'],
     ['Душанбе', 'Душанбе'],
@@ -304,7 +321,7 @@ async function browse(params, token, partial = false) {
     .map(([k, v]) => `<option value="${k}" ${sort === k ? 'selected' : ''}>${v}</option>`)
     .join(
       '',
-    )}</select></label><button>Найти события</button></form><div id="result-meta"><div class="section-heading"><h2 id="afisha">${params.get('date') ? 'События ' + esc(new Date(params.get('date') + 'T12:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })) : 'Все события'}</h2><span class="muted" role="status">Найдено: ${events.length}</span></div>${activeFilters(params)}${params.size ? '<a class="reset-link" href="#/afisha">Сбросить все фильтры</a>' : ''}</div><div id="results">${cards(events)}${!events.length ? '<a class="button secondary" href="#/afisha">Показать всю афишу</a>' : ''}</div></section>`;
+    )}</select></label></form><div id="result-meta"><div class="section-heading"><h2 id="afisha">${params.get('date') ? 'События ' + esc(new Date(params.get('date') + 'T12:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })) : 'Все события'}</h2><span class="muted" role="status">Найдено: ${events.length}</span></div>${activeFilters(params)}${['q', 'type', 'venue', 'date', 'sort'].some(k => params.get(k)) ? '<a class="reset-link" href="#/afisha">Сбросить все фильтры</a>' : ''}</div><div id="results">${cards(events)}${!events.length ? '<a class="button secondary" href="#/afisha">Показать всю афишу</a>' : ''}</div></section>`;
   if (partial) {
     const template = document.createElement('template');
     template.innerHTML = markup;
@@ -323,15 +340,22 @@ async function browse(params, token, partial = false) {
     }
     const dateInput = main.querySelector('.exact-date input');
     dateInput.value = params.get('date') || '';
-    const oldCity = main.querySelector('#filters [name="city"]').value;
-    if (oldCity !== (params.get('city') || 'all'))
-      main.querySelector('#filters').replaceChildren(...fresh.querySelector('#filters').childNodes);
+    // The venue list depends on the city the form was built for, not on the select's current value.
+    const form = main.querySelector('#filters');
+    if (form.dataset.city !== (params.get('city') || 'all')) {
+      form.replaceChildren(...fresh.querySelector('#filters').childNodes);
+      form.dataset.city = params.get('city') || 'all';
+    }
     main.querySelector('.page-heading p').textContent = fresh.querySelector('.page-heading p').textContent;
+    syncingFilters = true;
     for (const name of ['q', 'venue', 'sort', 'city']) {
       const field = main.querySelector(`#filters [name="${name}"]`);
+      if (field === document.activeElement) continue; // keep what the user is typing
       field.value = params.get(name) || (name === 'sort' ? 'date' : name === 'city' ? 'all' : '');
       if (field.tagName === 'SELECT') field.dispatchEvent(new Event('change', { bubbles: true }));
     }
+    syncingFilters = false;
+    main.querySelector('#filters-toggle').textContent = filtersLabel(params);
     main.querySelector('#result-meta').replaceChildren(...fresh.querySelector('#result-meta').childNodes);
     const results = main.querySelector('#results');
     results.classList.add('results-updated');
@@ -339,22 +363,45 @@ async function browse(params, token, partial = false) {
     return;
   }
   main.innerHTML = markup;
-  document.querySelector('.exact-date').addEventListener('submit', e => {
-    e.preventDefault();
+  const exactDate = document.querySelector('.exact-date');
+  exactDate.addEventListener('submit', e => e.preventDefault());
+  exactDate.querySelector('input').addEventListener('change', e => {
+    if (!e.target.value) return;
     const p = contextParams();
-    p.set('date', new FormData(e.target).get('date'));
+    p.set('date', e.target.value);
     location.hash = '#/afisha?' + p;
   });
-  document.querySelector('#filters').addEventListener('submit', e => {
-    e.preventDefault();
+  const filters = document.querySelector('#filters');
+  // Filters apply as soon as they change; the search waits for a short pause in typing.
+  function applyFilters() {
     const p = contextParams();
     const old = p.get('city') || 'all';
-    for (const [k, v] of new FormData(e.target)) {
+    for (const [k, v] of new FormData(filters)) {
       if (v) p.set(k, v);
       else p.delete(k);
     }
     if (old !== p.get('city')) p.delete('venue');
-    location.hash = '#/afisha?' + p;
+    if (p.get('sort') === 'date') p.delete('sort');
+    const next = '#/afisha?' + p;
+    if (location.hash !== next) location.hash = next;
+  }
+  let searchTimer;
+  filters.addEventListener('submit', e => {
+    e.preventDefault();
+    clearTimeout(searchTimer);
+    applyFilters();
+  });
+  filters.addEventListener('change', e => {
+    if (!syncingFilters && e.target.tagName === 'SELECT') applyFilters();
+  });
+  filters.addEventListener('input', e => {
+    if (e.target.name !== 'q') return;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(applyFilters, 400);
+  });
+  document.querySelector('#filters-toggle').addEventListener('click', e => {
+    const open = main.classList.toggle('filters-open');
+    e.currentTarget.setAttribute('aria-expanded', String(open));
   });
   const active = document.querySelector('.date-chip.active');
   if (active)
@@ -516,7 +563,9 @@ async function showPage(id, token) {
         .join('')}<span class="row-label">${i + 1}</span></div>`,
   ).join(
     '',
-  )}</div></div><div class="legend"><span><i class="dot"></i>Свободно</span><span><i class="dot chosen"></i>Выбрано</span><span><i class="dot taken"></i>Занято</span></div><p class="note muted">Выбор не удерживает место. Оно будет закреплено за вами после подтверждения бронирования. До 20 мест за один раз.</p></section><aside class="summary"><h2>Ваше бронирование</h2><p class="muted">${dateTime(show.starts_at)}<br>${esc(show.venue_name)} · ${esc(show.hall_name)}</p><div id="selection" aria-live="polite"></div><button id="reserve" ${!canBook ? 'disabled' : ''}></button><p id="booking-error" role="alert"></p><p class="note muted">Без онлайн-оплаты. Отменить бронь можно в личном кабинете до начала сеанса.</p></aside></div>`;
+  )}</div></div><div class="legend"><span><i class="dot"></i>Свободно</span><span><i class="dot chosen"></i>Выбрано</span><span><i class="dot taken"></i>Занято</span></div><p class="note muted">Выбор не удерживает место. Оно будет закреплено за вами после подтверждения бронирования. До 20 мест за один раз.</p></section><aside class="summary"><h2>Ваше бронирование</h2><p class="muted">${dateTime(show.starts_at)}<br>${esc(show.venue_name)} · ${esc(show.hall_name)}</p><div id="selection" aria-live="polite"></div><button id="reserve" ${!canBook ? 'disabled' : ''}></button><p id="booking-error" role="alert"></p><p class="note muted">Без онлайн-оплаты. Отменить бронь можно в личном кабинете до начала сеанса.</p></aside></div>${canBook ? '<div class="mobile-booking-bar" id="mobile-bar" aria-hidden="true"><div><strong id="mobile-bar-total"></strong><span id="mobile-bar-seats"></span></div><button type="button" id="mobile-reserve" tabindex="-1"></button></div>' : ''}`;
+  // The bar repeats the summary for small screens; it mirrors #reserve and is hidden from assistive tech.
+  main.classList.toggle('has-booking-bar', canBook);
   function update() {
     document.querySelectorAll('[data-seat]').forEach(button => {
       const selected = draft.ids.includes(Number(button.dataset.seat));
@@ -542,6 +591,18 @@ async function showPage(id, token) {
     const button = document.querySelector('#reserve');
     button.textContent = user ? 'Забронировать →' : 'Войти и продолжить →';
     button.disabled = !canBook || !selected.length;
+    const bar = document.querySelector('#mobile-bar');
+    if (bar) {
+      document.querySelector('#mobile-bar-total').textContent = selected.length
+        ? money(show.price * selected.length)
+        : 'Выберите места';
+      document.querySelector('#mobile-bar-seats').textContent = selected.length
+        ? `${selected.length} ${plural(selected.length, 'место', 'места', 'мест')} · ${selected.map(s => `${s.row_number}-${s.seat_number}`).join(', ')}`
+        : 'Нажмите на свободное место на схеме';
+      const mobile = document.querySelector('#mobile-reserve');
+      mobile.textContent = user ? 'Забронировать' : 'Войти';
+      mobile.disabled = button.disabled;
+    }
     try {
       sessionStorage.setItem('antrakt-draft-' + id, JSON.stringify(draft));
     } catch {
@@ -577,6 +638,9 @@ async function showPage(id, token) {
     e.target.setAttribute('aria-pressed', String(list));
   });
   update();
+  document
+    .querySelector('#mobile-reserve')
+    ?.addEventListener('click', () => document.querySelector('#reserve').click());
   document.querySelector('#reserve').addEventListener('click', async event => {
     if (!user) {
       location.hash = '#/login?next=' + encodeURIComponent(contextURL('/show/' + id).slice(1));
@@ -950,6 +1014,7 @@ async function render() {
   if (!partial) {
     navigation();
     main.dataset.page = parts[0] || 'home';
+    main.classList.remove('has-booking-bar', 'filters-open');
   }
   main.setAttribute('aria-busy', 'true');
   if (!partial) main.innerHTML = '<div class="loading" role="status">Готовим ваш следующий вечер…</div>';

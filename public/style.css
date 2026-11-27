@@ -4503,3 +4503,95 @@ h3 {
     grid-template-columns: minmax(0, 260px);
   }
 }
+
+/* ── Usability pass (Nov 2026): card covers, instant filters, phone booking bar ── */
+
+/* Card cover shows the format icon instead of repeating the title below it. */
+.card-cover {
+  position: relative;
+}
+.card-cover .cover-icon {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  color: currentColor;
+  opacity: 0.5;
+}
+.card-cover .cover-icon svg {
+  width: 56px;
+  height: 56px;
+}
+.card-cover > small {
+  font-size: 11px;
+  letter-spacing: 0.2px;
+}
+
+/* Filters apply instantly, so the grid has no submit column. */
+.browse-filters {
+  grid-template-columns: 1.6fr 1fr 1.4fr 1fr;
+}
+.filters-toggle {
+  display: none;
+}
+
+/* Phone booking bar mirrors the summary at the bottom of the screen. */
+.mobile-booking-bar {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .browse-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  /* Search, venue, sort and an exact date stay behind one button so events start on the first screen. */
+  .filters-toggle {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    margin: 0 0 14px;
+  }
+  main:not(.filters-open) .browse-filters,
+  main:not(.filters-open) .exact-date {
+    display: none;
+  }
+  .category-grid .category {
+    padding-block: 10px;
+  }
+
+  main.has-booking-bar {
+    padding-bottom: 96px;
+  }
+  .mobile-booking-bar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: var(--white);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -8px 24px #0000001f;
+  }
+  .mobile-booking-bar > div {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .mobile-booking-bar strong {
+    font-size: 17px;
+  }
+  .mobile-booking-bar span {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-booking-bar button {
+    flex: none;
+    min-height: 44px;
+    padding-inline: 18px;
+  }
+}
