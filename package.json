@@ -1,0 +1,26 @@
+{
+  "name": "antrakt-booking",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "db:init": "node server/setup.js",
+    "db:seed": "node server/setup.js --seed",
+    "db:reset": "node server/setup.js --reset",
+    "test": "node --test tests/*.test.js",
+    "lint": "node --check server/db.js && node --check server/domain.js && node --check server/app.js && node --check server/setup.js && node --check public/app.js && node --check public/theme.js && node --check server/catalog.js && node --check server/import-catalog.js",
+    "db:catalog": "node server/import-catalog.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "prettier": "3.3.3"
+  }
+}

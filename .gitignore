@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Local SQLite databases, WAL/SHM files and backups (contain real accounts)
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Coursework documents and their build pipeline stay local
+coursework_work/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Environment and secrets
+.env
+.env.*
+
+# Editors, OS and tooling
+.DS_Store
+.idea/
+.vscode/
+*.log
+npm-debug.log*
+.claude/settings.local.json
+playwright-report/
+test-results/
+coverage/
+
+# Screenshots of third-party sites used only as design references
+docs/design-history/reference-*.jpg

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f8f8fc" />
+    <title>Антракт — билеты на события</title>
+    <link rel="icon" href="/brand/logo.png" type="image/png" />
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Загружаем Антракт">
+      <div class="loader-brand"><img src="/brand/logo.png" alt="" /><strong>Антракт</strong></div>
+      <div class="loader-track" aria-hidden="true"></div>
+      <span>Готовим ваш следующий вечер</span>
+    </div>
+    <a class="skip" href="#main">К содержимому</a>
+    <header>
+      <div class="header-inner">
+        <a class="logo" href="#/" aria-label="Антракт — главная"
+          ><img class="brand-mark" src="/brand/logo.png" alt="" />Антракт</a
+        >
+        <nav aria-label="Основная навигация" id="nav"></nav>
+        <button id="city-switch" class="city-switch secondary" type="button">Выбрать город</button>
+        <div id="account-nav" class="account-nav"></div>
+        <button
+          id="theme-toggle"
+          class="theme-toggle"
+          type="button"
+          aria-label="Включить тёмную тему"
+          aria-pressed="false"
+        ></button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <footer>
+      <a class="logo" href="#/" aria-label="Антракт — главная"
+        ><img class="brand-mark" src="/brand/logo.png" alt="" />Антракт</a
+      >
+      <p>Культура ближе, чем кажется.</p>
+      <small>Справочная афиша · Учебное бронирование<br />Время — Душанбе (UTC+5). Оплата не требуется.</small>
+    </footer>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <dialog id="confirm">
+      <form method="dialog">
+        <h2 id="confirm-title">Подтвердите действие</h2>
+        <p id="confirm-text"></p>
+        <div class="actions">
+          <button value="cancel" class="secondary">Вернуться</button
+          ><button value="ok" class="danger">Подтвердить</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="editor"></dialog>
+    <dialog id="city-dialog" aria-labelledby="city-title">
+      <div class="city-modal-mark"><img src="/brand/logo.png" alt="" /></div>
+      <h2 id="city-title">Из какого вы города?</h2>
+      <p class="muted">Покажем события и площадки рядом с вами. Город можно поменять в шапке сайта.</p>
+      <div class="city-choices">
+        <button type="button" data-city-choice="Худжанд">
+          <strong>Худжанд</strong><span>События Согдийской области →</span></button
+        ><button type="button" data-city-choice="Душанбе"><strong>Душанбе</strong><span>Афиша столицы →</span></button>
+      </div>
+      <p class="note muted">Сохраним выбор только в этом браузере.</p>
+    </dialog>
+  </body>
+</html>
