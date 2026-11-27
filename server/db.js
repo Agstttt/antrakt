@@ -61,6 +61,16 @@ export function openDB(path = process.env.DB_PATH || resolve('data/antrakt.sqlit
       FOREIGN KEY(show_id,hall_id) REFERENCES shows(id,hall_id),
       FOREIGN KEY(seat_id,hall_id) REFERENCES seats(id,hall_id), UNIQUE(booking_id,seat_id)
     );
+    CREATE TABLE IF NOT EXISTS seat_holds (
+      show_id INTEGER NOT NULL REFERENCES shows(id) ON DELETE CASCADE,
+      seat_id INTEGER NOT NULL REFERENCES seats(id) ON DELETE CASCADE,
+      holder TEXT NOT NULL, expires INTEGER NOT NULL,
+      PRIMARY KEY(show_id,seat_id)
+    );
+    CREATE INDEX IF NOT EXISTS seat_holds_holder ON seat_holds(holder);
+    CREATE TABLE IF NOT EXISTS password_resets (
+      token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL
+    );
     CREATE UNIQUE INDEX IF NOT EXISTS occupied_seat ON booking_items(show_id,seat_id) WHERE active=1;
     CREATE INDEX IF NOT EXISTS show_schedule ON shows(hall_id,starts_at,ends_at);
     CREATE INDEX IF NOT EXISTS user_bookings ON bookings(user_id);

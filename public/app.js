@@ -301,7 +301,7 @@ async function browse(params, token, partial = false) {
     })
     .join(
       '',
-    )}</nav>${dateRibbon(params)}<section aria-labelledby="afisha"><button type="button" class="secondary filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters">${filtersLabel(params)}</button><form class="browse-filters" id="filters" data-city="${esc(params.get('city') || 'all')}"><label class="search-field">Поиск по названию<input name="q" type="search" placeholder="Фильм, спектакль или концерт" maxlength="200" value="${esc(params.get('q') || '')}"></label><label>Город<select name="city">${[
+    )}</nav>${dateRibbon(params)}<section aria-labelledby="afisha"><button type="button" class="secondary filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters">${filtersLabel(params)}</button><form class="browse-filters" id="filters" data-city="${esc(params.get('city') || 'all')}"><label class="search-field">Поиск<input name="q" type="search" placeholder="Название, площадка или слово из описания" maxlength="200" value="${esc(params.get('q') || '')}"></label><label>Город<select name="city">${[
     ['all', 'Все города'],
     ['Худжанд', 'Худжанд'],
     ['Душанбе', 'Душанбе'],
@@ -534,6 +534,7 @@ async function venuePage(id, token, params = new URLSearchParams(), partial = fa
   }
 }
 
+let holdCountdown;
 async function showPage(id, token) {
   const show = await api('/shows/' + id);
   if (token !== renderId) return;
@@ -546,27 +547,77 @@ async function showPage(id, token) {
     }
   }
   if (!draft || !Array.isArray(draft.ids)) draft = { ids: [], key: uid() };
-  const valid = new Set(show.seats.filter(s => !s.occupied).map(s => s.id));
+  // Seats this visitor already holds on the server win over a lost local draft.
+  const held = show.seats.filter(s => s.mine).map(s => s.id);
+  if (!draft.ids.length && held.length) draft = { ids: held, key: uid() };
+  const valid = new Set(show.seats.filter(s => !s.occupied && !s.held).map(s => s.id));
   const filtered = draft.ids.filter(x => valid.has(x));
   if (filtered.length !== draft.ids.length) draft = { ids: filtered, key: uid() };
   drafts.set(id, draft);
   const canBook = show.status === 'active' && Date.parse(show.starts_at) > Date.now();
-  main.innerHTML = `<a class="back" href="${contextURL('/event/' + show.event_id)}">← К мероприятию</a>${steps(2)}<h1 class="admin-title">${esc(show.title)}</h1><p class="muted">${dateTime(show.starts_at)} · ${esc(show.venue_name)} · ${esc(show.hall_name)}</p>${referenceNotice(show)}${sourceInfo(show)}${!canBook ? '<div class="error-box">Этот сеанс отменён или уже начался. Бронирование недоступно.</div>' : ''}<div class="booking-layout"><section class="hall" aria-label="Выбор мест"><div class="hall-toolbar"><span>Свободно: ${show.seats.filter(s => !s.occupied).length} из ${show.seats.length}</span><div class="actions"><button class="secondary" type="button" id="seat-view" aria-pressed="false">Списком</button><button class="secondary" type="button" id="zoom-out" aria-label="Уменьшить места">−</button><button class="secondary" type="button" id="zoom-in" aria-label="Увеличить места">+</button></div></div><div class="screen">${show.type === 'cinema' ? 'ЭКРАН' : 'СЦЕНА'}</div><div class="seat-scroll" tabindex="0" aria-label="Схема зала, прокручивается по горизонтали"><div class="seat-grid">${Array.from(
+  main.innerHTML = `<a class="back" href="${contextURL('/event/' + show.event_id)}">← К мероприятию</a>${steps(2)}<h1 class="admin-title">${esc(show.title)}</h1><p class="muted">${dateTime(show.starts_at)} · ${esc(show.venue_name)} · ${esc(show.hall_name)}</p>${referenceNotice(show)}${sourceInfo(show)}${!canBook ? '<div class="error-box">Этот сеанс отменён или уже начался. Бронирование недоступно.</div>' : ''}<div class="booking-layout"><section class="hall" aria-label="Выбор мест"><div class="hall-toolbar"><span>Свободно: ${show.seats.filter(s => !s.occupied && !s.held).length} из ${show.seats.length}</span><div class="actions"><button class="secondary" type="button" id="seat-view" aria-pressed="false">Списком</button><button class="secondary" type="button" id="zoom-out" aria-label="Уменьшить места">−</button><button class="secondary" type="button" id="zoom-in" aria-label="Увеличить места">+</button></div></div><div class="screen">${show.type === 'cinema' ? 'ЭКРАН' : 'СЦЕНА'}</div><div class="seat-scroll" tabindex="0" aria-label="Схема зала, прокручивается по горизонтали"><div class="seat-grid">${Array.from(
     { length: show.rows_count },
     (_, i) =>
       `<div class="seat-row"><span class="row-label" aria-label="Ряд ${i + 1}">${i + 1}</span>${show.seats
         .filter(s => s.row_number === i + 1)
         .map(
-          s =>
-            `<button class="seat ${s.occupied ? 'occupied' : ''}" data-seat="${s.id}" aria-label="Ряд ${s.row_number}, место ${s.seat_number}${s.occupied ? ', занято' : ''}" aria-pressed="false" ${s.occupied || !canBook ? 'disabled' : ''}>${s.seat_number}</button>`,
+          (s, index) =>
+            // A central aisle splits rows of eight seats or more.
+            `${show.seats_per_row >= 8 && index === Math.ceil(show.seats_per_row / 2) ? '<span class="aisle" aria-hidden="true"></span>' : ''}<button class="seat ${s.occupied ? 'occupied' : s.held ? 'held' : ''} ${s.zone === 'comfort' ? 'zone-comfort' : ''}" data-seat="${s.id}" aria-label="Ряд ${s.row_number}, место ${s.seat_number}, ${s.zone === 'comfort' ? 'комфорт, ' : ''}${money(s.price)}${s.occupied ? ', занято' : s.held ? ', выбирает другой посетитель' : ''}" aria-pressed="false" ${s.occupied || s.held || !canBook ? 'disabled' : ''}>${s.seat_number}</button>`,
         )
         .join('')}<span class="row-label">${i + 1}</span></div>`,
   ).join(
     '',
-  )}</div></div><div class="legend"><span><i class="dot"></i>Свободно</span><span><i class="dot chosen"></i>Выбрано</span><span><i class="dot taken"></i>Занято</span></div><p class="note muted">Выбор не удерживает место. Оно будет закреплено за вами после подтверждения бронирования. До 20 мест за один раз.</p></section><aside class="summary"><h2>Ваше бронирование</h2><p class="muted">${dateTime(show.starts_at)}<br>${esc(show.venue_name)} · ${esc(show.hall_name)}</p><div id="selection" aria-live="polite"></div><button id="reserve" ${!canBook ? 'disabled' : ''}></button><p id="booking-error" role="alert"></p><p class="note muted">Без онлайн-оплаты. Отменить бронь можно в личном кабинете до начала сеанса.</p></aside></div>${canBook ? '<div class="mobile-booking-bar" id="mobile-bar" aria-hidden="true"><div><strong id="mobile-bar-total"></strong><span id="mobile-bar-seats"></span></div><button type="button" id="mobile-reserve" tabindex="-1"></button></div>' : ''}`;
+  )}</div></div><div class="legend"><span><i class="dot"></i>Стандарт · ${money(show.price)}</span>${show.comfort_price !== show.price ? `<span><i class="dot comfort"></i>Комфорт · ${money(show.comfort_price)}</span>` : ''}<span><i class="dot chosen"></i>Выбрано</span><span><i class="dot held"></i>Выбирают другие</span><span><i class="dot taken"></i>Занято</span></div><p class="note muted">Выбранные места удерживаются за вами 10 минут — этого хватит, чтобы войти и подтвердить бронь. До 20 мест за один раз.</p></section><aside class="summary"><h2>Ваше бронирование</h2><p class="muted">${dateTime(show.starts_at)}<br>${esc(show.venue_name)} · ${esc(show.hall_name)}</p><div id="selection" aria-live="polite"></div><p class="hold-timer" id="hold-timer" role="timer" hidden></p><button id="reserve" ${!canBook ? 'disabled' : ''}></button><p id="booking-error" role="alert"></p><p class="note muted">Без онлайн-оплаты. Отменить бронь можно в личном кабинете до начала сеанса.</p></aside></div>${canBook ? '<div class="mobile-booking-bar" id="mobile-bar" aria-hidden="true"><div><strong id="mobile-bar-total"></strong><span id="mobile-bar-seats"></span></div><button type="button" id="mobile-reserve" tabindex="-1"></button></div>' : ''}`;
   // The bar repeats the summary for small screens; it mirrors #reserve and is hidden from assistive tech.
   main.classList.toggle('has-booking-bar', canBook);
-  function update() {
+  let holdExpires = show.hold_expires ? Date.parse(show.hold_expires) : 0,
+    holdTimer,
+    holdTick;
+  const priceOf = ids => show.seats.filter(s => ids.includes(s.id)).reduce((sum, s) => sum + s.price, 0);
+  function showTimer() {
+    const node = document.querySelector('#hold-timer');
+    if (!node || holdTick !== holdCountdown) return clearInterval(holdTick);
+    const left = holdExpires - Date.now();
+    if (!draft.ids.length || !holdExpires) {
+      node.hidden = true;
+      return;
+    }
+    if (left <= 0) {
+      clearInterval(holdTick);
+      draft.ids = [];
+      draft.key = uid();
+      update(false);
+      toast('Время удержания истекло, места освобождены. Выберите их снова.');
+      render();
+      return;
+    }
+    const minutes = Math.floor(left / 60000),
+      seconds = Math.floor((left % 60000) / 1000);
+    node.hidden = false;
+    node.textContent = `Места удержаны за вами ещё ${minutes}:${String(seconds).padStart(2, '0')}`;
+  }
+  // Tell the server about the selection shortly after the last click; it holds the seats for 10 minutes.
+  function syncHold(delay = 300) {
+    if (!canBook) return;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(async () => {
+      try {
+        const result = await api(`/shows/${id}/hold`, { method: 'PUT', body: { seat_ids: draft.ids } });
+        holdExpires = result.expires ? Date.parse(result.expires) : 0;
+        showTimer();
+      } catch (error) {
+        if (error.status === 409) {
+          await render();
+          toast(error.message);
+        }
+      }
+    }, delay);
+  }
+  // Only the seat page on screen may run the countdown.
+  clearInterval(holdCountdown);
+  holdCountdown = holdTick = setInterval(showTimer, 1000);
+  function update(sync = true) {
     document.querySelectorAll('[data-seat]').forEach(button => {
       const selected = draft.ids.includes(Number(button.dataset.seat));
       button.classList.toggle('selected', selected);
@@ -574,7 +625,7 @@ async function showPage(id, token) {
     });
     const selected = show.seats.filter(s => draft.ids.includes(s.id));
     document.querySelector('#selection').innerHTML = selected.length
-      ? `<ul>${selected.map(s => `<li><span>Ряд ${s.row_number}, место ${s.seat_number}<small>${money(show.price)}</small></span><button type="button" class="remove-seat secondary" data-remove-seat="${s.id}" aria-label="Убрать ряд ${s.row_number}, место ${s.seat_number}">×</button></li>`).join('')}</ul><div class="total"><span>Итого · мест: ${selected.length}</span><strong>${money(show.price * selected.length)}</strong></div><button class="secondary clear-seats" type="button" id="clear-seats">Очистить выбор</button>`
+      ? `<ul>${selected.map(s => `<li><span>Ряд ${s.row_number}, место ${s.seat_number}<small>${s.zone === 'comfort' ? 'Комфорт · ' : ''}${money(s.price)}</small></span><button type="button" class="remove-seat secondary" data-remove-seat="${s.id}" aria-label="Убрать ряд ${s.row_number}, место ${s.seat_number}">×</button></li>`).join('')}</ul><div class="total"><span>Итого · мест: ${selected.length}</span><strong>${money(priceOf(draft.ids))}</strong></div><button class="secondary clear-seats" type="button" id="clear-seats">Очистить выбор</button>`
       : '<p class="muted">Выберите места на схеме зала.</p>';
     document.querySelectorAll('[data-remove-seat]').forEach(b =>
       b.addEventListener('click', () => {
@@ -594,7 +645,7 @@ async function showPage(id, token) {
     const bar = document.querySelector('#mobile-bar');
     if (bar) {
       document.querySelector('#mobile-bar-total').textContent = selected.length
-        ? money(show.price * selected.length)
+        ? money(priceOf(draft.ids))
         : 'Выберите места';
       document.querySelector('#mobile-bar-seats').textContent = selected.length
         ? `${selected.length} ${plural(selected.length, 'место', 'места', 'мест')} · ${selected.map(s => `${s.row_number}-${s.seat_number}`).join(', ')}`
@@ -608,6 +659,8 @@ async function showPage(id, token) {
     } catch {
       /* Selection still works in memory when browser storage is unavailable. */
     }
+    if (sync) syncHold();
+    showTimer();
   }
   document.querySelectorAll('[data-seat]').forEach(button =>
     button.addEventListener('click', () => {
@@ -637,7 +690,8 @@ async function showPage(id, token) {
     e.target.textContent = list ? 'Схемой' : 'Списком';
     e.target.setAttribute('aria-pressed', String(list));
   });
-  update();
+  // Renew the hold for a selection restored after reload or sign-in.
+  update(Boolean(draft.ids.length));
   document
     .querySelector('#mobile-reserve')
     ?.addEventListener('click', () => document.querySelector('#reserve').click());
@@ -656,6 +710,8 @@ async function showPage(id, token) {
       });
       drafts.delete(id);
       sessionStorage.removeItem('antrakt-draft-' + id);
+      clearTimeout(holdTimer);
+      clearInterval(holdTick);
       location.hash = '#/booking/' + booking.id;
     } catch (error) {
       if (error.status === 409) {
@@ -682,7 +738,7 @@ async function authPage(register, params) {
       /* Login remains available if the show was removed. */
     }
   }
-  main.innerHTML = `${pending ? `<div class="auth-context">${steps(2)}<strong>${esc(pending.title)}</strong><p>${dateTime(pending.starts_at)} · ${esc(pending.venue_name)}</p><a class="text-link" href="#${esc(next)}">← К выбранным местам</a><p class="note muted">После входа вы вернётесь к своему выбору.</p></div>` : ''}<section class="auth"><div class="eyebrow">Добро пожаловать в «Антракт»</div><h1>${register ? 'Создать аккаунт' : 'Войти в Антракт'}</h1><p class="muted">${register ? 'Создайте аккаунт, чтобы бронировать места.' : 'Войдите, чтобы продолжить бронирование.'}</p><form id="auth-form" class="stack">${register ? '<label>Ваше имя<input name="name" autocomplete="name" minlength="2" maxlength="80" required></label>' : ''}<label>Email<input type="email" name="email" autocomplete="email" maxlength="254" required></label><label>Пароль<input type="password" name="password" autocomplete="${register ? 'new-password' : 'current-password'}" minlength="8" maxlength="128" required></label><button type="button" class="password-toggle secondary" id="password-toggle" aria-pressed="false">Показать пароль</button><div class="form-error" role="alert" id="auth-error"></div><button>${register ? 'Создать аккаунт' : 'Войти'} →</button></form><p class="note">${register ? 'Уже с нами?' : 'Ещё нет аккаунта?'} <a class="inline-link" href="#/${register ? 'login' : 'register'}?next=${encodeURIComponent(next)}">${register ? 'Войти' : 'Зарегистрироваться'}</a></p></section>`;
+  main.innerHTML = `${pending ? `<div class="auth-context">${steps(2)}<strong>${esc(pending.title)}</strong><p>${dateTime(pending.starts_at)} · ${esc(pending.venue_name)}</p><a class="text-link" href="#${esc(next)}">← К выбранным местам</a><p class="note muted">После входа вы вернётесь к своему выбору.</p></div>` : ''}<section class="auth"><div class="eyebrow">Добро пожаловать в «Антракт»</div><h1>${register ? 'Создать аккаунт' : 'Войти в Антракт'}</h1><p class="muted">${register ? 'Создайте аккаунт, чтобы бронировать места.' : 'Войдите, чтобы продолжить бронирование.'}</p><form id="auth-form" class="stack">${register ? '<label>Ваше имя<input name="name" autocomplete="name" minlength="2" maxlength="80" required></label>' : ''}<label>Email<input type="email" name="email" autocomplete="email" maxlength="254" required></label><label>Пароль<input type="password" name="password" autocomplete="${register ? 'new-password' : 'current-password'}" minlength="8" maxlength="128" required></label><button type="button" class="password-toggle secondary" id="password-toggle" aria-pressed="false">Показать пароль</button><div class="form-error" role="alert" id="auth-error"></div><button>${register ? 'Создать аккаунт' : 'Войти'} →</button></form>${register ? '' : '<p class="note"><a class="inline-link" href="#/forgot">Забыли пароль?</a></p>'}<p class="note">${register ? 'Уже с нами?' : 'Ещё нет аккаунта?'} <a class="inline-link" href="#/${register ? 'login' : 'register'}?next=${encodeURIComponent(next)}">${register ? 'Войти' : 'Зарегистрироваться'}</a></p></section>`;
   document.querySelector('#password-toggle').addEventListener('click', e => {
     const input = document.querySelector('[name="password"]');
     const visible = input.type === 'password';
@@ -710,6 +766,66 @@ async function authPage(register, params) {
     }
   });
 }
+function forgotPage() {
+  main.innerHTML = `<section class="auth"><div class="eyebrow">Восстановление доступа</div><h1>Забыли пароль?</h1><p class="muted">Укажите email аккаунта — пришлём ссылку для нового пароля. Ссылка действует 30 минут.</p><form id="forgot-form" class="stack"><label>Email<input type="email" name="email" autocomplete="email" maxlength="254" required></label><div class="form-error" role="alert" id="forgot-error"></div><button>Отправить ссылку →</button></form><div id="forgot-done" class="reference-notice" role="status" hidden>Если аккаунт с таким email существует, мы отправили на него ссылку. В учебной версии почтового сервера нет: письмо выводится в консоль, где запущен <code>npm start</code>.</div><p class="note"><a class="inline-link" href="#/login">← Вернуться ко входу</a></p></section>`;
+  document.querySelector('#forgot-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = event.target.querySelector('button');
+    button.disabled = true;
+    document.querySelector('#forgot-error').textContent = '';
+    try {
+      await api('/auth/forgot', { method: 'POST', body: Object.fromEntries(new FormData(event.target)) });
+      event.target.hidden = true;
+      document.querySelector('#forgot-done').hidden = false;
+    } catch (error) {
+      document.querySelector('#forgot-error').textContent = error.message;
+      button.disabled = false;
+    }
+  });
+}
+function resetPage(params) {
+  const token = params.get('token') || '';
+  // Keep the one-time token out of browser history once the page has it.
+  history.replaceState(null, '', '#/reset');
+  main.innerHTML = `<section class="auth"><div class="eyebrow">Восстановление доступа</div><h1>Новый пароль</h1><p class="muted">После смены пароля все устройства выйдут из аккаунта.</p><form id="reset-form" class="stack"><label>Новый пароль<input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required></label><label>Повторите пароль<input type="password" name="repeat" autocomplete="new-password" minlength="8" maxlength="128" required></label><div class="form-error" role="alert" id="reset-error"></div><button>Сохранить пароль →</button></form></section>`;
+  document.querySelector('#reset-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = Object.fromEntries(new FormData(event.target));
+    const error = document.querySelector('#reset-error');
+    if (form.password !== form.repeat) {
+      error.textContent = 'Пароли не совпадают.';
+      return;
+    }
+    const button = event.target.querySelector('button');
+    button.disabled = true;
+    try {
+      await api('/auth/reset', { method: 'POST', body: { token, password: form.password } });
+      const me = await api('/auth/me');
+      user = me.user;
+      csrf = me.csrf;
+      location.hash = '#/login';
+      toast('Пароль изменён. Войдите с новым паролем.');
+    } catch (failure) {
+      error.textContent = failure.message;
+      button.disabled = false;
+    }
+  });
+}
+function drawQrCodes() {
+  // window.qrcode comes from /vendor/qrcode.js; without it the ticket still shows its number.
+  if (typeof window.qrcode !== 'function') return;
+  document.querySelectorAll('[data-qr]').forEach(node => {
+    const qr = window.qrcode(0, 'M');
+    qr.addData(`${location.origin}/#/admin/bookings?q=${node.dataset.qr}`);
+    qr.make();
+    node.innerHTML = qr.createSvgTag({
+      cellSize: 4,
+      margin: 2,
+      scalable: true,
+      alt: 'QR-код брони ' + node.dataset.qr,
+    });
+  });
+}
 const bookingStatus = b =>
   b.status === 'cancelled'
     ? 'Отменено'
@@ -718,8 +834,9 @@ const bookingStatus = b =>
       : Date.parse(b.starts_at) <= Date.now()
         ? 'Сеанс идёт'
         : 'Подтверждено';
-function ticket(b, admin = false) {
-  return `<article class="ticket"><div><span class="status ${b.status === 'cancelled' ? 'cancelled' : ''}">${bookingStatus(b)}</span><h3>${esc(b.title)}</h3><p>${dateTime(b.starts_at)}<br>${esc(b.venue_name)} · ${esc(b.hall_name)}</p><p class="muted">${b.items.map(i => `Ряд ${i.row_number}, место ${i.seat_number}`).join(' · ')}</p><div class="ticket-number"><span class="ticket-code">${esc(b.code)}</span><button type="button" class="secondary copy-code" data-code="${esc(b.code)}">Скопировать номер</button></div>${admin ? `<p class="note">${esc(b.user_name)} · ${esc(b.email)}</p>` : ''}</div><div class="ticket-side"><small>Мест: ${b.items.length} · сумма брони</small><strong>${money(b.total)}</strong>${b.status === 'active' && (admin || Date.parse(b.starts_at) > Date.now()) ? `<button class="secondary" data-cancel="${b.id}">Отменить бронь</button>` : ''}<p class="note muted">Оформлено ${dateTime(b.created_at)}</p></div></article>`;
+function ticket(b, admin = false, detail = false) {
+  const valid = b.status === 'active' && Date.parse(b.ends_at) > Date.now();
+  return `<article class="ticket ${detail && valid ? 'with-qr' : ''}">${detail && valid ? `<div class="ticket-qr" data-qr="${esc(b.code)}" aria-label="QR-код для проверки брони на входе"></div>` : ''}<div><span class="status ${b.status === 'cancelled' ? 'cancelled' : ''}">${bookingStatus(b)}</span><h3>${esc(b.title)}</h3><p>${dateTime(b.starts_at)}<br>${esc(b.venue_name)} · ${esc(b.hall_name)}</p><p class="muted">${b.items.map(i => `Ряд ${i.row_number}, место ${i.seat_number}`).join(' · ')}</p><div class="ticket-number"><span class="ticket-code">${esc(b.code)}</span><button type="button" class="secondary copy-code" data-code="${esc(b.code)}">Скопировать номер</button></div>${admin ? `<p class="note">${esc(b.user_name)} · ${esc(b.email)}</p>` : ''}</div><div class="ticket-side"><small>Мест: ${b.items.length} · сумма брони</small><strong>${money(b.total)}</strong>${b.status === 'active' && (admin || Date.parse(b.starts_at) > Date.now()) ? `<button class="secondary" data-cancel="${b.id}">Отменить бронь</button>` : ''}<p class="note muted">Оформлено ${dateTime(b.created_at)}</p>${!admin && !detail && valid ? `<a class="button secondary" href="#/booking/${b.id}">Электронный билет</a>` : ''}</div></article>`;
 }
 function bindCancels() {
   document.querySelectorAll('[data-cancel]').forEach(button =>
@@ -737,6 +854,37 @@ function bindCancels() {
     }),
   );
 }
+function profileForms() {
+  return `<div class="profile-grid"><form id="name-form" class="stack profile-card"><h2>Имя</h2><p class="muted">Так к вам обращаются в письмах и в «Моих бронях». Email изменить нельзя: он служит логином.</p><label>Ваше имя<input name="name" autocomplete="name" minlength="2" maxlength="80" value="${esc(user.name)}" required></label><div class="form-error" role="alert" id="name-error"></div><button>Сохранить имя</button></form><form id="password-form" class="stack profile-card"><h2>Пароль</h2><p class="muted">После смены пароля другие устройства выйдут из аккаунта, это устройство останется.</p><label>Текущий пароль<input type="password" name="current_password" autocomplete="current-password" maxlength="128" required></label><label>Новый пароль<input type="password" name="new_password" autocomplete="new-password" minlength="8" maxlength="128" required></label><div class="form-error" role="alert" id="password-error"></div><button>Сменить пароль</button></form></div>`;
+}
+function bindProfile() {
+  const submit = (selector, errorSelector, action) =>
+    document.querySelector(selector).addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = event.target.querySelector('button');
+      const error = document.querySelector(errorSelector);
+      button.disabled = true;
+      error.textContent = '';
+      try {
+        await action(Object.fromEntries(new FormData(event.target)), event.target);
+      } catch (failure) {
+        error.textContent = failure.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  submit('#name-form', '#name-error', async body => {
+    user = (await api('/account', { method: 'PUT', body })).user;
+    navigation();
+    document.querySelector('.page-heading p').textContent = user.name + ' · ' + user.email;
+    toast('Имя сохранено.');
+  });
+  submit('#password-form', '#password-error', async (body, form) => {
+    await api('/account/password', { method: 'POST', body });
+    form.reset();
+    toast('Пароль изменён. Другие устройства вышли из аккаунта.');
+  });
+}
 async function accountPage(id, token, params = new URLSearchParams()) {
   if (!user) {
     location.hash = '#/login?next=/account';
@@ -745,7 +893,7 @@ async function accountPage(id, token, params = new URLSearchParams()) {
   if (id) {
     const b = await api('/bookings/' + id);
     if (token !== renderId) return;
-    main.innerHTML = `${steps(3)}<div class="success-title"><div class="success-mark">${b.status === 'active' ? '✓' : '—'}</div><div class="eyebrow">${bookingStatus(b)}</div><h1 class="admin-title">${b.status === 'active' ? 'Ваши места — за вами.' : 'Бронирование отменено'}</h1><p class="muted">Сохраните номер брони. Отменить её можно до начала сеанса в разделе «Мои брони».</p></div>${ticket(b)}<div class="actions"><a class="button" href="#/account">Мои бронирования</a><a class="button secondary" href="#/afisha">Вернуться к афише</a></div>`;
+    main.innerHTML = `${steps(3)}<div class="success-title"><div class="success-mark">${b.status === 'active' ? '✓' : '—'}</div><div class="eyebrow">${bookingStatus(b)}</div><h1 class="admin-title">${b.status === 'active' ? 'Ваши места — за вами.' : 'Бронирование отменено'}</h1><p class="muted">Покажите QR-код или номер брони на входе. Отменить бронь можно до начала сеанса в разделе «Мои брони».</p></div>${ticket(b, false, true)}<div class="actions">${b.status === 'active' ? '<button type="button" class="secondary" id="print-ticket">Распечатать билет</button>' : ''}<a class="button" href="#/account">Мои бронирования</a><a class="button secondary" href="#/afisha">Вернуться к афише</a></div>`;
   } else {
     const rows = await api('/bookings');
     if (token !== renderId) return;
@@ -754,20 +902,27 @@ async function accountPage(id, token, params = new URLSearchParams()) {
       past: rows.filter(b => b.status === 'active' && Date.parse(b.ends_at) <= Date.now()),
       cancelled: rows.filter(b => b.status === 'cancelled'),
     };
-    const tab = Object.hasOwn(groups, params.get('tab')) ? params.get('tab') : 'upcoming';
+    const tab =
+      Object.hasOwn(groups, params.get('tab')) || params.get('tab') === 'profile' ? params.get('tab') : 'upcoming';
     main.innerHTML = `${pageHead('Мои брони', user.name + ' · ' + user.email)}<nav class="tabs account-tabs" aria-label="Статус бронирований">${[
       ['upcoming', 'Предстоящие'],
       ['past', 'Прошедшие'],
       ['cancelled', 'Отменённые'],
+      ['profile', 'Профиль'],
     ]
       .map(
         ([k, v]) =>
-          `<a href="#/account?tab=${k}" class="${tab === k ? 'active' : ''}" ${tab === k ? 'aria-current="page"' : ''}>${v} <span>${groups[k].length}</span></a>`,
+          `<a href="#/account?tab=${k}" class="${tab === k ? 'active' : ''}" ${tab === k ? 'aria-current="page"' : ''}>${v}${groups[k] ? ` <span>${groups[k].length}</span>` : ''}</a>`,
       )
-      .join(
-        '',
-      )}</nav>${groups[tab].length ? groups[tab].map(b => ticket(b)).join('') : empty(tab === 'upcoming' ? 'Пока нет предстоящих событий. Выберите что-нибудь в афише.' : 'В этом разделе пока нет бронирований.')}<a class="button secondary" href="#/afisha">Найти событие →</a>`;
+      .join('')}</nav>${
+      tab === 'profile'
+        ? profileForms()
+        : `${groups[tab].length ? groups[tab].map(b => ticket(b)).join('') : empty(tab === 'upcoming' ? 'Пока нет предстоящих событий. Выберите что-нибудь в афише.' : 'В этом разделе пока нет бронирований.')}<a class="button secondary" href="#/afisha">Найти событие →</a>`
+    }`;
+    if (tab === 'profile') bindProfile();
   }
+  drawQrCodes();
+  document.querySelector('#print-ticket')?.addEventListener('click', () => window.print());
   document.querySelectorAll('[data-code]').forEach(button =>
     button.addEventListener('click', async () => {
       try {
@@ -789,13 +944,55 @@ const adminNames = {
   bookings: 'Бронирования',
 };
 let adminCache = {};
+const PAGE_SIZE = 20;
+function pageSlice(rows, page) {
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const current = Math.min(Math.max(1, Number(page) || 1), pages);
+  return { rows: rows.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE), page: current, pages, total: rows.length };
+}
+// Pages as links (state in the URL) or, without linkFor, as buttons handled by the caller.
+function pager({ page, pages, total }, linkFor) {
+  if (pages < 2) return '';
+  const item = (p, label, disabled = false) =>
+    disabled
+      ? `<span class="pager-item" aria-disabled="true">${label}</span>`
+      : linkFor
+        ? `<a class="pager-item ${p === page ? 'active' : ''}" href="${linkFor(p)}" ${p === page ? 'aria-current="page"' : ''}>${label}</a>`
+        : `<button type="button" class="secondary pager-item ${p === page ? 'active' : ''}" data-page="${p}" ${p === page ? 'aria-current="page"' : ''}>${label}</button>`;
+  const numbers = Array.from({ length: pages }, (_, i) => i + 1).filter(
+    p => p === 1 || p === pages || Math.abs(p - page) <= 1,
+  );
+  let previous = 0,
+    markup = '';
+  for (const p of numbers) {
+    if (p - previous > 1) markup += '<span class="pager-gap">…</span>';
+    markup += item(p, p);
+    previous = p;
+  }
+  return `<nav class="pager" aria-label="Страницы"><span class="muted">${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)} из ${total}</span>${item(page - 1, '←', page === 1)}${markup}${item(page + 1, '→', page === pages)}</nav>`;
+}
+function statsTable(shows, params) {
+  // Past sessions are history: by default the table shows what is still ahead.
+  const scope = params.get('scope') === 'all' ? 'all' : 'upcoming';
+  const upcoming = shows.filter(s => Date.parse(s.ends_at) > Date.now());
+  const list = scope === 'all' ? [...shows].reverse() : upcoming;
+  const slice = pageSlice(list, params.get('page'));
+  const link = (p, nextScope = scope) => `#/admin/stats?${new URLSearchParams({ scope: nextScope, page: p })}`;
+  return `<nav class="tabs compact-tabs" aria-label="Какие сеансы показать"><a href="${link(1, 'upcoming')}" class="${scope === 'upcoming' ? 'active' : ''}">Предстоящие <span>${upcoming.length}</span></a><a href="${link(1, 'all')}" class="${scope === 'all' ? 'active' : ''}">Все, сначала новые <span>${shows.length}</span></a></nav>${
+    slice.rows.length
+      ? `<div class="table-wrap"><table><thead><tr><th>Событие</th><th>Время</th><th>Зал</th><th>Места</th><th>Заполненность</th><th>Статус</th></tr></thead><tbody>${slice.rows.map(s => `<tr><td>${esc(s.title)}</td><td>${dateTime(s.starts_at)}</td><td>${esc(s.venue_name)} / ${esc(s.hall_name)}</td><td>${s.occupied} / ${s.capacity}</td><td>${Math.round((s.occupied / s.capacity) * 100)}%</td><td>${s.status === 'cancelled' ? 'Отменён' : Date.parse(s.ends_at) < Date.now() ? 'Завершён' : 'Активен'}</td></tr>`).join('')}</tbody></table></div>${pager(slice, p => link(p))}`
+      : empty('Предстоящих сеансов нет.')
+  }`;
+}
 async function adminPage(section = 'stats', params, token) {
   if (user?.role !== 'admin') {
     main.innerHTML = empty('Доступ к панели есть только у администратора.');
     return;
   }
   if (!adminNames[section]) section = 'stats';
-  const data = await api('/admin/' + section + (section === 'bookings' ? '?' + params.toString() : ''));
+  const apiParams = new URLSearchParams(params);
+  apiParams.delete('page');
+  const data = await api('/admin/' + section + (section === 'bookings' ? '?' + apiParams.toString() : ''));
   if (token !== renderId) return;
   main.innerHTML = `<div class="eyebrow">Рабочее пространство</div><h1 class="admin-title">Управление афишей</h1><p class="muted">Сначала добавьте площадку и зал, затем мероприятие и его сеансы.</p><nav class="tabs" aria-label="Разделы управления">${Object.entries(
     adminNames,
@@ -806,7 +1003,7 @@ async function adminPage(section = 'stats', params, token) {
     )}</nav><section id="admin-content" aria-label="${adminNames[section]}"><h2>${adminNames[section]}</h2></section>`;
   const content = document.querySelector('#admin-content');
   if (section === 'stats') {
-    content.innerHTML = `<div class="admin-shortcuts"><a class="button" href="#/admin/shows?new=1">+ Создать сеанс</a><a class="button secondary" href="#/admin/events?new=1">+ Мероприятие</a><a class="button secondary" href="#/admin/bookings">Найти бронирование</a></div><div class="stats"><div class="stat">Активных бронирований<strong>${data.active_bookings}</strong></div><div class="stat">Забронировано мест<strong>${data.booked_seats}</strong></div><div class="stat">Сеансов в расписании<strong>${data.shows.filter(s => s.status === 'active' && Date.parse(s.ends_at) > Date.now()).length}</strong></div></div><h2>Заполненность сеансов</h2><p class="muted">Время по Душанбе. Для изменения расписания откройте раздел «Сеансы».</p><div class="table-wrap"><table><thead><tr><th>Событие</th><th>Время</th><th>Зал</th><th>Места</th><th>Заполненность</th><th>Статус</th></tr></thead><tbody>${data.shows.map(s => `<tr><td>${esc(s.title)}</td><td>${dateTime(s.starts_at)}</td><td>${esc(s.venue_name)} / ${esc(s.hall_name)}</td><td>${s.occupied} / ${s.capacity}</td><td>${Math.round((s.occupied / s.capacity) * 100)}%</td><td>${s.status === 'cancelled' ? 'Отменён' : Date.parse(s.ends_at) < Date.now() ? 'Завершён' : 'Активен'}</td></tr>`).join('')}</tbody></table></div>`;
+    content.innerHTML = `<div class="admin-shortcuts"><a class="button" href="#/admin/shows?new=1">+ Создать сеанс</a><a class="button secondary" href="#/admin/events?new=1">+ Мероприятие</a><a class="button secondary" href="#/admin/bookings">Найти бронирование</a></div><div class="stats"><div class="stat">Активных бронирований<strong>${data.active_bookings}</strong></div><div class="stat">Забронировано мест<strong>${data.booked_seats}</strong></div><div class="stat">Сеансов в расписании<strong>${data.shows.filter(s => s.status === 'active' && Date.parse(s.ends_at) > Date.now()).length}</strong></div></div><h2>Заполненность сеансов</h2><p class="muted">Время по Душанбе. Для изменения расписания откройте раздел «Сеансы».</p>${statsTable(data.shows, params)}`;
     return;
   }
   if (section === 'bookings') {
@@ -821,7 +1018,17 @@ async function adminPage(section = 'stats', params, token) {
       .map(([k, v]) => `<option value="${k}" ${params.get('status') === k ? 'selected' : ''}>${v}</option>`)
       .join(
         '',
-      )}</select></label><label>Сеанс<select name="show"><option value="">Все сеансы</option>${shows.map(s => `<option value="${s.id}" ${params.get('show') === String(s.id) ? 'selected' : ''}>${esc(events.find(e => e.id === s.event_id)?.title || 'Событие')} · ${dateTime(s.starts_at)}</option>`).join('')}</select></label><button>Найти</button></form>${data.length ? data.map(b => ticket(b, true)).join('') : empty('Бронирований с такими параметрами нет.')}`;
+      )}</select></label><label>Сеанс<select name="show"><option value="">Все сеансы</option>${shows.map(s => `<option value="${s.id}" ${params.get('show') === String(s.id) ? 'selected' : ''}>${esc(events.find(e => e.id === s.event_id)?.title || 'Событие')} · ${dateTime(s.starts_at)}</option>`).join('')}</select></label><button>Найти</button></form>${(() => {
+      const slice = pageSlice(data, params.get('page'));
+      const link = p => {
+        const next = new URLSearchParams(params);
+        next.set('page', p);
+        return '#/admin/bookings?' + next;
+      };
+      return slice.rows.length
+        ? slice.rows.map(b => ticket(b, true)).join('') + pager(slice, link)
+        : empty('Бронирований с такими параметрами нет.');
+    })()}`;
     document.querySelector('#booking-filter').addEventListener('submit', e => {
       e.preventDefault();
       location.hash = '#/admin/bookings?' + new URLSearchParams(new FormData(e.target));
@@ -844,11 +1051,19 @@ async function adminPage(section = 'stats', params, token) {
       ? `${lookup('events', row.event_id)?.title || ''} · ${lookup('halls', row.hall_id)?.name || ''}`
       : row.name || row.title;
   content.innerHTML = `<h2>${adminNames[section]}</h2><p class="muted">${hints[section]}</p><div class="toolbar"><input type="search" id="admin-search" placeholder="Поиск по записям" aria-label="Поиск по записям"><button id="add-record">+ Добавить</button></div><div id="admin-table"></div>`;
-  function table(q = '') {
-    const rows = data.filter(r => `${label(r)} ${Object.values(r).join(' ')}`.toLowerCase().includes(q.toLowerCase()));
+  function table(q = '', page = 1) {
+    const found = data.filter(r => `${label(r)} ${Object.values(r).join(' ')}`.toLowerCase().includes(q.toLowerCase()));
+    const slice = pageSlice(found, page);
+    const rows = slice.rows;
     document.querySelector('#admin-table').innerHTML = rows.length
-      ? `<div class="table-wrap"><table><thead><tr><th>ID</th><th>Название / событие</th><th>Детали</th><th>Действия</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.id}</td><td>${esc(label(r))}</td><td>${section === 'venues' ? esc(r.city) + ' · ' + typeNames[r.type] : section === 'halls' ? `${esc(lookup('venues', r.venue_id)?.name)} · ${r.rows_count} × ${r.seats_per_row}` : section === 'events' ? `${typeNames[r.type]} · ${r.duration} мин · ${esc(r.age)}` : `${dateTime(r.starts_at)} — ${dateTime(r.ends_at)}<br>${money(r.price)} · ${r.status === 'active' ? 'Активен' : 'Отменён'}`}</td><td><button class="secondary" data-edit="${r.id}">Изменить</button>${section === 'shows' && r.status === 'active' ? `<button class="secondary" data-cancel-show="${r.id}">Отменить сеанс</button>` : ''}<button class="secondary" data-delete="${r.id}">Удалить</button></td></tr>`).join('')}</tbody></table></div>`
-      : empty('Записей пока нет.');
+      ? `<div class="table-wrap"><table><thead><tr><th>ID</th><th>Название / событие</th><th>Детали</th><th>Действия</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.id}</td><td>${esc(label(r))}</td><td>${section === 'venues' ? esc(r.city) + ' · ' + typeNames[r.type] : section === 'halls' ? `${esc(lookup('venues', r.venue_id)?.name)} · ${r.rows_count} × ${r.seats_per_row}` : section === 'events' ? `${typeNames[r.type]} · ${r.duration} мин · ${esc(r.age)}` : `${dateTime(r.starts_at)} — ${dateTime(r.ends_at)}<br>${money(r.price)} · ${r.status === 'active' ? 'Активен' : 'Отменён'}`}</td><td><button class="secondary" data-edit="${r.id}">Изменить</button>${section === 'shows' && r.status === 'active' ? `<button class="secondary" data-cancel-show="${r.id}">Отменить сеанс</button>` : ''}<button class="secondary" data-delete="${r.id}">Удалить</button></td></tr>`).join('')}</tbody></table></div>${pager(slice)}`
+      : empty(q ? 'Ничего не найдено.' : 'Записей пока нет.');
+    document.querySelectorAll('#admin-table [data-page]').forEach(b =>
+      b.addEventListener('click', () => {
+        table(document.querySelector('#admin-search').value, Number(b.dataset.page));
+        document.querySelector('#admin-content').scrollIntoView({ block: 'start' });
+      }),
+    );
     document.querySelectorAll('[data-edit]').forEach(b =>
       b.addEventListener('click', () =>
         editEntity(
@@ -1025,6 +1240,8 @@ async function render() {
     else if (parts[0] === 'venues' || parts[0] === 'venue') await venuePage(parts[1], token, params, partialSchedule);
     else if (parts[0] === 'show') await showPage(parts[1], token);
     else if (parts[0] === 'login' || parts[0] === 'register') await authPage(parts[0] === 'register', params);
+    else if (parts[0] === 'forgot') forgotPage();
+    else if (parts[0] === 'reset') resetPage(params);
     else if (parts[0] === 'account' || parts[0] === 'booking') await accountPage(parts[1], token, params);
     else if (parts[0] === 'admin') await adminPage(parts[1] || 'stats', params, token);
     else main.innerHTML = empty('Страница не найдена. Вернитесь к афише.');

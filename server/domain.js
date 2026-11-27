@@ -43,7 +43,62 @@ export function passwordMatches(password, hash) {
   return timingSafeEqual(Buffer.from(stored, 'hex'), scryptSync(password, salt, 64));
 }
 export const now = () => new Date().toISOString();
-export function reserve(db, userId, input) {
+export const sha256 = value => createHash('sha256').update(value).digest('hex');
+
+// Price zones: the middle third of the rows is «Комфорт», 25% dearer, rounded to whole somoni.
+export function seatZone(row, rowsCount) {
+  if (rowsCount < 3) return 'standard';
+  return row > Math.floor(rowsCount / 3) && row <= Math.ceil((rowsCount * 2) / 3) ? 'comfort' : 'standard';
+}
+export function seatPrice(price, zone) {
+  return zone === 'comfort' ? Math.round((price * 1.25) / 100) * 100 : price;
+}
+
+// A visitor may hold up to 20 seats of one show for 10 minutes while signing in and confirming.
+export const HOLD_MS = 10 * 60000;
+const heldByOther = (db, showId, seatId, holder) =>
+  one(
+    db,
+    'SELECT 1 FROM seat_holds WHERE show_id=? AND seat_id=? AND expires>? AND (? IS NULL OR holder<>?)',
+    showId,
+    seatId,
+    Date.now(),
+    holder,
+    holder,
+  );
+export function holdSeats(db, holder, input) {
+  const showId = integer(input.show_id, 'Сеанс');
+  if (!Array.isArray(input.seat_ids) || input.seat_ids.length > 20) fail(400, 'Можно удерживать до 20 мест.');
+  const seats = [...new Set(input.seat_ids.map(id => integer(id, 'Место')))];
+  return transaction(db, () => {
+    const timestamp = Date.now();
+    run(db, 'DELETE FROM seat_holds WHERE expires<=?', timestamp);
+    // One selection per visitor: a new hold replaces the previous one (also for other shows).
+    run(db, 'DELETE FROM seat_holds WHERE holder=?', holder);
+    if (!seats.length) return { seat_ids: [], expires: null };
+    const show = one(db, 'SELECT * FROM shows WHERE id=?', showId);
+    if (!show) fail(404, 'Сеанс не найден.');
+    if (show.status !== 'active' || show.starts_at <= now()) fail(409, 'Сеанс отменён или уже начался.');
+    for (const id of seats) {
+      if (!one(db, 'SELECT id FROM seats WHERE id=? AND hall_id=?', id, show.hall_id))
+        fail(400, 'Место не принадлежит залу этого сеанса.');
+      if (one(db, 'SELECT id FROM booking_items WHERE show_id=? AND seat_id=? AND active=1', showId, id))
+        fail(409, 'Одно из мест уже занято. Схема обновлена — выберите другие места.');
+      if (heldByOther(db, showId, id, holder))
+        fail(409, 'Одно из мест только что выбрал другой посетитель. Схема обновлена — выберите другие места.');
+      run(
+        db,
+        'INSERT INTO seat_holds(show_id,seat_id,holder,expires) VALUES(?,?,?,?)',
+        showId,
+        id,
+        holder,
+        timestamp + HOLD_MS,
+      );
+    }
+    return { seat_ids: seats, expires: new Date(timestamp + HOLD_MS).toISOString() };
+  });
+}
+export function reserve(db, userId, input, holder = null) {
   const showId = integer(input.show_id, 'Сеанс');
   const key = text(input.idempotency_key, 'Ключ запроса', 100, 8);
   if (!Array.isArray(input.seat_ids) || input.seat_ids.length < 1 || input.seat_ids.length > 20)
@@ -59,14 +114,18 @@ export function reserve(db, userId, input) {
       if (existing.request_hash !== hash) fail(409, 'Этот ключ уже использован для другого выбора мест.');
       return existing;
     }
-    const show = one(db, 'SELECT * FROM shows WHERE id=?', showId);
+    const show = one(db, 'SELECT s.*,h.rows_count FROM shows s JOIN halls h ON h.id=s.hall_id WHERE s.id=?', showId);
     if (!show) fail(404, 'Сеанс не найден.');
     if (show.status !== 'active' || show.starts_at <= now()) fail(409, 'Сеанс отменён или уже начался.');
+    const prices = new Map();
     for (const id of seats) {
-      if (!one(db, 'SELECT id FROM seats WHERE id=? AND hall_id=?', id, show.hall_id))
-        fail(400, 'Место не принадлежит залу этого сеанса.');
+      const seat = one(db, 'SELECT id,row_number FROM seats WHERE id=? AND hall_id=?', id, show.hall_id);
+      if (!seat) fail(400, 'Место не принадлежит залу этого сеанса.');
       if (one(db, 'SELECT id FROM booking_items WHERE show_id=? AND seat_id=? AND active=1', showId, id))
         fail(409, 'Одно из мест уже занято. Схема обновлена — выберите другие места.');
+      if (heldByOther(db, showId, id, holder))
+        fail(409, 'Одно из мест сейчас выбирает другой посетитель. Схема обновлена — выберите другие места.');
+      prices.set(id, seatPrice(show.price, seatZone(seat.row_number, show.rows_count)));
     }
     const result = run(
       db,
@@ -75,7 +134,7 @@ export function reserve(db, userId, input) {
       showId,
       `AN-${randomBytes(6).toString('hex').toUpperCase()}`,
       now(),
-      show.price * seats.length,
+      [...prices.values()].reduce((sum, price) => sum + price, 0),
       key,
       hash,
     );
@@ -88,8 +147,9 @@ export function reserve(db, userId, input) {
         showId,
         show.hall_id,
         seat,
-        show.price,
+        prices.get(seat),
       );
+    if (holder) run(db, 'DELETE FROM seat_holds WHERE holder=?', holder);
     return one(db, 'SELECT * FROM bookings WHERE id=?', id);
   });
 }

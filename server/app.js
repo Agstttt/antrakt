@@ -2,6 +2,7 @@ import { catalogRecords, catalogRecord, validateCity } from './catalog.js';
 import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { all, one, run, transaction } from './db.js';
 import {
   AppError,
@@ -18,10 +19,19 @@ import {
   showQuery,
   bookings,
   now,
+  sha256,
+  seatZone,
+  seatPrice,
+  holdSeats,
 } from './domain.js';
 
+// QR codes on e-tickets are drawn by a small MIT library served from node_modules (no CDN).
+const qrScript = createRequire(import.meta.url).resolve('qrcode-generator');
 const SESSION_COOKIE = 'antrakt_session';
-export function createApp(db) {
+const RESET_MS = 30 * 60000;
+// There is no mail server in the local version: «letters» are printed to the server console.
+const consoleMailer = ({ to, subject, text }) => console.log(`\n[Письмо для ${to}] ${subject}\n${text}\n`);
+export function createApp(db, { mailer = consoleMailer } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use((req, res, next) => {
@@ -98,6 +108,8 @@ export function createApp(db) {
     }
     next();
   });
+  // Seat holds are keyed by a hash of the session cookie, so guests can hold seats too.
+  const holderId = req => sha256(req.session.token);
   const auth = (req, res, next) => (req.user ? next() : next(new AppError(401, 'Войдите, чтобы продолжить.')));
   const admin = (req, res, next) =>
     req.user?.role === 'admin' ? next() : next(new AppError(403, 'Доступ только для администратора.'));
@@ -126,7 +138,10 @@ export function createApp(db) {
   }
   function signedIn(req, res, user) {
     run(db, 'DELETE FROM sessions WHERE token=?', req.session.token);
+    const oldHolder = holderId(req);
     const session = newSession(res, user.id);
+    // Seats held while browsing as a guest stay held after signing in.
+    run(db, 'UPDATE seat_holds SET holder=? WHERE holder=?', sha256(session.token), oldHolder);
     res.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role }, csrf: session.csrf });
   }
   app.post('/api/auth/register', (req, res) => {
@@ -166,6 +181,76 @@ export function createApp(db) {
   app.post('/api/auth/logout', (req, res) => {
     run(db, 'DELETE FROM sessions WHERE token=?', req.session.token);
     res.clearCookie(SESSION_COOKIE, cookieOptions);
+    res.json({ ok: true });
+  });
+  function password(value, label = 'Пароль') {
+    if (typeof value !== 'string' || value.length < 8 || value.length > 128)
+      fail(400, `${label} должен содержать от 8 до 128 символов.`);
+    return value;
+  }
+  app.post('/api/auth/forgot', (req, res) => {
+    limit(req);
+    countAttempt(req);
+    const email = text(req.body.email, 'Email', 254).toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400, 'Введите корректный email.');
+    const user = one(db, 'SELECT id,name,email FROM users WHERE email=?', email);
+    if (user) {
+      const token = randomBytes(32).toString('hex');
+      transaction(db, () => {
+        run(db, 'DELETE FROM password_resets WHERE user_id=? OR expires<?', user.id, Date.now());
+        run(
+          db,
+          'INSERT INTO password_resets(token_hash,user_id,expires) VALUES(?,?,?)',
+          sha256(token),
+          user.id,
+          Date.now() + RESET_MS,
+        );
+      });
+      mailer({
+        to: user.email,
+        subject: 'Восстановление пароля в «Антракте»',
+        text: `${user.name}, чтобы задать новый пароль, откройте ссылку в течение 30 минут:\n${req.protocol}://${req.get('host')}/#/reset?token=${token}`,
+      });
+    }
+    // The same answer for known and unknown addresses: the form must not reveal who has an account.
+    res.json({ ok: true });
+  });
+  app.post('/api/auth/reset', (req, res) => {
+    limit(req);
+    const token = typeof req.body.token === 'string' && /^[0-9a-f]{64}$/.test(req.body.token) ? req.body.token : '';
+    const newPassword = password(req.body.password);
+    const reset =
+      token && one(db, 'SELECT * FROM password_resets WHERE token_hash=? AND expires>?', sha256(token), Date.now());
+    if (!reset) {
+      countAttempt(req);
+      fail(400, 'Ссылка недействительна или устарела. Запросите восстановление ещё раз.');
+    }
+    transaction(db, () => {
+      run(db, 'UPDATE users SET password_hash=? WHERE id=?', passwordHash(newPassword), reset.user_id);
+      run(db, 'DELETE FROM password_resets WHERE user_id=?', reset.user_id);
+      run(db, 'DELETE FROM sessions WHERE user_id=?', reset.user_id);
+    });
+    res.json({ ok: true });
+  });
+  app.put('/api/account', auth, (req, res) => {
+    const name = text(req.body.name, 'Имя', 80, 2);
+    run(db, 'UPDATE users SET name=? WHERE id=?', name, req.user.id);
+    res.json({ user: { ...req.user, name } });
+  });
+  app.post('/api/account/password', auth, (req, res) => {
+    limit(req);
+    const current = typeof req.body.current_password === 'string' ? req.body.current_password : '';
+    const next = password(req.body.new_password, 'Новый пароль');
+    const user = one(db, 'SELECT password_hash FROM users WHERE id=?', req.user.id);
+    if (!passwordMatches(current, user.password_hash)) {
+      countAttempt(req);
+      fail(400, 'Текущий пароль указан неверно.');
+    }
+    transaction(db, () => {
+      run(db, 'UPDATE users SET password_hash=? WHERE id=?', passwordHash(next), req.user.id);
+      // Sign out every other device; this browser stays signed in.
+      run(db, 'DELETE FROM sessions WHERE user_id=? AND token<>?', req.user.id, req.session.token);
+    });
     res.json({ ok: true });
   });
   app.get('/api/venues', (req, res) => {
@@ -229,7 +314,7 @@ export function createApp(db) {
         'events',
         all(
           db,
-          `SELECT e.*,GROUP_CONCAT(DISTINCT v.city) AS cities,MIN(s.price) AS min_price,MIN(s.starts_at) AS next_show,COUNT(s.id) AS show_count FROM events e
+          `SELECT e.*,GROUP_CONCAT(DISTINCT v.city) AS cities,GROUP_CONCAT(DISTINCT v.name) AS venue_names,MIN(s.price) AS min_price,MIN(s.starts_at) AS next_show,COUNT(s.id) AS show_count FROM events e
       JOIN shows s ON s.event_id=e.id JOIN halls h ON h.id=s.hall_id JOIN venues v ON v.id=h.venue_id
       WHERE NOT EXISTS(SELECT 1 FROM catalog_hidden x WHERE x.entity='events' AND x.record_id=e.id) AND (?='' OR v.city=?) AND s.status='active' AND s.starts_at>? 
       AND (?='' OR e.type=?) AND (?='' OR h.venue_id=?) AND (?='' OR date(s.starts_at,'+5 hours')=?)
@@ -244,7 +329,14 @@ export function createApp(db) {
           date,
           date,
         ),
-      ).filter(e => !q || e.title.toLocaleLowerCase('ru').includes(q.toLocaleLowerCase('ru'))),
+      ).filter(
+        // Search by title, description and venue name, case-insensitively for Cyrillic.
+        e =>
+          !q ||
+          `${e.title} ${e.description} ${e.venue_names}`
+            .toLocaleLowerCase('ru')
+            .includes(q.trim().toLocaleLowerCase('ru')),
+      ),
     );
   });
   app.get('/api/events/:id', (req, res) => {
@@ -275,17 +367,46 @@ export function createApp(db) {
   app.get('/api/shows/:id', (req, res) => {
     const show = catalogRecord(db, 'shows', one(db, `${showQuery} WHERE s.id=?`, Number(req.params.id)));
     if (!show) fail(404, 'Сеанс не найден.');
+    const holder = holderId(req),
+      timestamp = Date.now();
+    const mine = one(
+      db,
+      'SELECT MIN(expires) AS expires FROM seat_holds WHERE show_id=? AND holder=? AND expires>?',
+      show.id,
+      holder,
+      timestamp,
+    );
     res.json({
       ...show,
+      comfort_price: seatPrice(show.price, 'comfort'),
+      hold_expires: mine?.expires ? new Date(mine.expires).toISOString() : null,
       seats: all(
         db,
-        'SELECT seats.*, EXISTS(SELECT 1 FROM booking_items i WHERE i.seat_id=seats.id AND i.show_id=? AND i.active=1) AS occupied FROM seats WHERE hall_id=? ORDER BY row_number,seat_number',
+        `SELECT seats.*,
+          EXISTS(SELECT 1 FROM booking_items i WHERE i.seat_id=seats.id AND i.show_id=? AND i.active=1) AS occupied,
+          EXISTS(SELECT 1 FROM seat_holds h WHERE h.seat_id=seats.id AND h.show_id=? AND h.expires>? AND h.holder<>?) AS held,
+          EXISTS(SELECT 1 FROM seat_holds h WHERE h.seat_id=seats.id AND h.show_id=? AND h.expires>? AND h.holder=?) AS mine
+        FROM seats WHERE hall_id=? ORDER BY row_number,seat_number`,
         show.id,
+        show.id,
+        timestamp,
+        holder,
+        show.id,
+        timestamp,
+        holder,
         show.hall_id,
-      ),
+      ).map(seat => {
+        const zone = seatZone(seat.row_number, show.rows_count);
+        return { ...seat, zone, price: seatPrice(show.price, zone) };
+      }),
     });
   });
-  app.post('/api/bookings', auth, (req, res) => res.status(201).json(reserve(db, req.user.id, req.body)));
+  app.put('/api/shows/:id/hold', (req, res) =>
+    res.json(holdSeats(db, holderId(req), { show_id: Number(req.params.id), seat_ids: req.body.seat_ids })),
+  );
+  app.post('/api/bookings', auth, (req, res) =>
+    res.status(201).json(reserve(db, req.user.id, req.body, holderId(req))),
+  );
   app.get('/api/bookings', auth, (req, res) => res.json(bookings(db, 'WHERE b.user_id=?', [req.user.id])));
   app.get('/api/bookings/:id', auth, (req, res) => {
     const rows = bookings(db, 'WHERE b.id=? AND b.user_id=?', [Number(req.params.id), req.user.id]);
@@ -378,6 +499,7 @@ export function createApp(db) {
     res.json({ ok: true });
   });
   app.use('/api', (req, res) => res.status(404).json({ error: 'Маршрут не найден.' }));
+  app.get('/vendor/qrcode.js', (req, res) => res.sendFile(qrScript));
   app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);

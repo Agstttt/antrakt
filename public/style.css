@@ -4595,3 +4595,202 @@ h3 {
     padding-inline: 18px;
   }
 }
+
+/* ── Hall: price zones, aisle, seats held by other visitors ── */
+.hall button.seat.zone-comfort {
+  background: #fff3df;
+  border-color: #e3b25f;
+  color: #87560f;
+}
+.hall button.seat.held {
+  background: repeating-linear-gradient(135deg, #ece9f2 0 5px, #ddd8e6 5px 10px);
+  border-color: #d6d1df;
+  color: #8d889a;
+}
+.hall button.seat.selected {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+[data-theme='dark'] .hall button.seat.zone-comfort {
+  background: #3a2e1e;
+  border-color: #a07a3c;
+  color: #f1d3a0;
+}
+[data-theme='dark'] .hall button.seat.held {
+  background: repeating-linear-gradient(135deg, #322d39 0 5px, #3d3746 5px 10px);
+  border-color: #3d3746;
+  color: #8f879b;
+}
+[data-theme='dark'] .hall button.seat.selected {
+  background: var(--green);
+  border-color: var(--green);
+  color: #180e2a;
+}
+.aisle {
+  flex: none;
+  width: 18px;
+}
+.seat-list .aisle {
+  display: none;
+}
+.dot.comfort {
+  background: #fff3df;
+  border-color: #e3b25f;
+}
+.dot.held {
+  background: repeating-linear-gradient(135deg, #ece9f2 0 3px, #ddd8e6 3px 6px);
+  border-color: #d6d1df;
+}
+[data-theme='dark'] .dot.comfort {
+  background: #3a2e1e;
+  border-color: #a07a3c;
+}
+[data-theme='dark'] .dot.held {
+  background: repeating-linear-gradient(135deg, #322d39 0 3px, #3d3746 3px 6px);
+  border-color: #3d3746;
+}
+.legend {
+  flex-wrap: wrap;
+}
+.hold-timer {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--lime);
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── E-ticket with QR code ── */
+.ticket.with-qr {
+  grid-template-columns: 150px 1fr auto;
+  align-items: center;
+}
+.ticket-qr {
+  width: 150px;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+.ticket-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ticket-side .button {
+  margin-top: 10px;
+}
+
+/* ── Profile ── */
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+}
+.profile-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 22px;
+}
+.profile-card h2 {
+  margin: 0;
+}
+.profile-card .muted {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* ── Admin: pages and compact tabs ── */
+.compact-tabs {
+  margin: 8px 0 16px;
+}
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 18px 0;
+}
+.pager > .muted {
+  margin-right: 8px;
+  font-size: 13px;
+}
+.pager-item {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 13px;
+}
+.pager-item.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+.pager-item[aria-disabled='true'] {
+  opacity: 0.4;
+}
+.pager-gap {
+  padding: 0 4px;
+  color: var(--muted);
+}
+
+@media (max-width: 760px) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+  .ticket.with-qr {
+    grid-template-columns: 1fr;
+  }
+  .ticket-qr {
+    width: 190px;
+    margin: 0 auto;
+  }
+}
+
+/* ── Print: only the ticket ── */
+@media print {
+  header,
+  footer,
+  nav,
+  .booking-steps,
+  .actions,
+  .copy-code,
+  .ticket-side button,
+  .ticket-side .button,
+  #toast,
+  #app-loader,
+  .skip {
+    display: none !important;
+  }
+  body,
+  main,
+  .ticket {
+    background: #fff !important;
+    color: #000 !important;
+    box-shadow: none !important;
+  }
+  .ticket {
+    border: 2px solid #000;
+    break-inside: avoid;
+  }
+  .ticket * {
+    color: #000 !important;
+  }
+}
+
+/* Section tabs are <nav> too: keep the header-menu colours from turning the active tab dark-on-dark. */
+[data-theme='dark'] nav.tabs a.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #180e2a;
+}

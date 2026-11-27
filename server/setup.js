@@ -153,6 +153,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (process.argv.includes('--reset')) {
       transaction(db, () => {
         for (const table of [
+          'seat_holds',
+          'password_resets',
           'catalog_meta',
           'catalog_hidden',
           'booking_items',
